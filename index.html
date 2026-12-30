@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Android Boot Simulator — 手动开机全流程</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- ================= 3D 手机视角区 ================= -->
+  <div id="stage">
+    <canvas id="cv"></canvas>
+    <div id="viewBar">
+      <button id="btnFront" class="vbtn on">屏幕面</button>
+      <button id="btnBack" class="vbtn">主板面</button>
+      <button id="btnReset" class="vbtn">重置视角</button>
+    </div>
+    <div id="stageTip">拖动旋转 · 双指/滚轮缩放</div>
+  </div>
+
+  <!-- ================= 左侧面板：流程 + 命令行 ================= -->
+  <aside id="left">
+    <header id="hdr">
+      <div class="hTitle">AN DROID BOOT</div>
+      <div class="hSub">手动开机模拟器</div>
+      <div class="hStat">
+        <span id="phaseLabel">阶段 0 / PMIC</span>
+        <span id="clock">00:00</span>
+      </div>
+      <div id="progBar"><i id="progFill"></i></div>
+    </header>
+
+    <div id="termWrap">
+      <div id="termOut"></div>
+      <div id="termIn">
+        <span id="termPrompt">shell&gt;</span>
+        <input id="cmdInput" type="text" spellcheck="false" autocomplete="off"
+               placeholder="输入命令后回车…（可用 Tab 补全）">
+      </div>
+    </div>
+
+    <div id="miniTools">
+      <button id="btnCmds" class="tbtn">可用命令</button>
+      <button id="btnLog" class="tbtn">启动日志</button>
+      <button id="btnResetAll" class="tbtn danger">重新开始</button>
+    </div>
+  </aside>
+
+  <!-- ================= 右侧：提示灯泡 ================= -->
+  <div id="hintDock">
+    <button id="hintBulb" title="翻开提示">
+      <span class="bulbIcon">💡</span>
+      <span class="bulbBadge" id="hintBadge">1</span>
+    </button>
+  </div>
+  <div id="hintPanel">
+    <div class="hpHead">
+      <span>提示 · <b id="hintPhase">阶段 0</b></span>
+      <button id="hintClose">✕</button>
+    </div>
+    <div id="hintBody"></div>
+    <div id="hintProgress"></div>
+    <div class="hpFoot">
+      <button id="hintPrev">上一条</button>
+      <span id="hintIdx">1/1</span>
+      <button id="hintNext">下一条</button>
+    </div>
+  </div>
+
+  <!-- ================= 命令行补全浮层 ================= -->
+  <div id="completion"></div>
+
+  <!-- ================= 弹层 ================= -->
+  <div id="modal" class="hidden">
+    <div id="modalBox">
+      <div id="modalHead"><span id="modalTitle">标题</span><button id="modalClose">✕</button></div>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <!-- ================= PMIC 供电面板 ================= -->
+  <div id="pmicPanel" class="hidden">
+    <div class="ppHead">
+      <span>PMIC 供电轨 · <b id="pmicName">PM8150</b></span>
+      <button id="ppClose">✕</button>
+    </div>
+    <div id="ppBody">
+      <div id="ppRails"></div>
+      <div id="ppNote">拖动电源轨到部件上，或 <b>点一下电源轨</b>，再在下方点选要供电的部件。</div>
+      <div id="ppPicker" class="hidden">
+        <div class="pkHead">
+          <span>给 <b id="pkRailName">VDD_CORE</b> 选择要供电的部件</span>
+          <button id="pkCancel">取消</button>
+        </div>
+        <div id="pkGrid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 电源键硬件按钮 ================= -->
+  <button id="pwrKey" title="长按电源键">⏻</button>
+
+  <!-- ================= 通关面板 ================= -->
+  <div id="winPanel" class="hidden">
+    <div id="winBox">
+      <div id="winTitle">🎉 启动完成</div>
+      <div id="winTime"></div>
+      <div id="winScore"></div>
+      <div id="winIssues"></div>
+      <div id="winBtns">
+        <button id="winAgain">再来一次</button>
+        <button id="winClose">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+</div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
