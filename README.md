@@ -27,6 +27,17 @@
 
 ## 怎么跑
 
+### 🌐 在线玩（GitHub Pages）
+
+**https://thisisunusername.github.io/Boot-Simulator/**
+
+在线版就是**单文件版**，打开即玩 —— 手机/电脑浏览器都行，不用下载、不用装任何东西。
+
+> 仓库：https://github.com/thisisunusername/Boot-Simulator
+> （Pages 源：`main` 分支根目录，`index.html` 即单文件版）
+
+### 📦 本地玩
+
 有**两个版本**，任选其一：
 
 ### ① 单文件版（推荐，手机/直接双击）
