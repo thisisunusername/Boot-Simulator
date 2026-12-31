@@ -1018,10 +1018,228 @@ html[data-theme="material"] .tpFoot button:hover{
 
 /* 严格对齐：让 CSS 变量 --panel-h 与右侧布局高度保持一致 */
 html[data-theme='material'] .tpBody{ height:calc(var(--panel-h) - var(--tp-height-hints) - var(--pt-height-foot) - 3em); }
+/* =========================================================
+   12. 主界面（模式选择）—— Material 3
+   ---------------------------------------------------------
+   · 盖在整个 #app 上，选择完模式后 .ss-hide 掉
+   · 走同一套 --m3-* 令牌（种子色变化时跟着变）
+   · Filled / Tonal / Outlined 卡片的观感：大圆角 + 状态层
+   ========================================================= */
+#startScreen{
+  position:fixed; inset:0; z-index:90;
+  display:flex; align-items:center; justify-content:center;
+  padding:24px 18px;
+  background:
+    radial-gradient(ellipse 120% 90% at 50% 0%,
+      var(--m3-surface-4) 0%, var(--m3-surface-2) 42%, var(--m3-surface) 78%);
+  overflow-y:auto;
+}
+#startScreen.ss-hide{ display:none; }
+
+.ss-inner{
+  width:100%; max-width:520px;
+  display:flex; flex-direction:column; align-items:center;
+  text-align:center;
+}
+
+/* 主图标：圆形 tonal 容器 */
+.ss-logo{
+  width:96px; height:96px; border-radius:28px;
+  display:flex; align-items:center; justify-content:center;
+  font-size:46px; line-height:1;
+  background:var(--m3-primary-container);
+  color:var(--m3-on-primary-container);
+  box-shadow:0 4px 14px rgba(0,0,0,.5);
+  margin-bottom:18px;
+}
+.ss-title{
+  margin:0; font-size:28px; font-weight:700; letter-spacing:.4px;
+  color:var(--m3-on-surface);
+}
+.ss-sub{
+  margin:8px 0 26px; font-size:13px;
+  color:var(--m3-on-surface-var);
+}
+
+/* ---- 模式卡片 ---- */
+.ss-modes{
+  width:100%; display:flex; flex-direction:column; gap:14px;
+}
+.ss-mode{
+  width:100%; display:flex; align-items:flex-start; gap:14px;
+  padding:18px 16px;
+  text-align:left; cursor:pointer;
+  background:var(--m3-surface-2);
+  border:1px solid var(--m3-outline-var);
+  border-radius:26px;
+  color:var(--m3-on-surface);
+  transition:background .16s ease, border-color .16s ease, transform .12s ease;
+  -webkit-tap-highlight-color:transparent;
+}
+.ss-mode:hover{
+  background:var(--m3-surface-3);
+  border-color:var(--m3-primary);
+  transform:translateY(-1px);
+}
+.ss-mode:active{ transform:scale(.99); }
+
+/* Hard：轻微警告色 */
+.ss-mode.hard{ border-color:var(--m3-error-container); }
+.ss-mode.hard:hover{
+  background:var(--m3-surface-3);
+  border-color:var(--m3-error);
+}
+
+.ss-ico{
+  flex:0 0 auto; width:46px; height:46px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  font-size:22px;
+  background:var(--m3-surface-4);
+}
+.ss-mode.hard .ss-ico{ background:var(--m3-error-container); }
+
+.ss-txt{ flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:2px; }
+.ss-txt b{ font-size:18px; font-weight:600; letter-spacing:.2px; }
+.ss-txt em{
+  font-style:normal; font-size:12px; font-weight:500;
+  color:var(--m3-primary);
+}
+.ss-mode.hard .ss-txt em{ color:var(--m3-error); }
+.ss-txt small{
+  margin-top:5px; font-size:11.5px; line-height:1.6;
+  color:var(--m3-on-surface-var);
+}
+
+.ss-chev{
+  flex:0 0 auto; align-self:center;
+  font-size:22px; color:var(--m3-outline);
+}
+
+/* ---- 底部 ---- */
+.ss-foot{
+  margin-top:24px; width:100%;
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+}
+.ss-ghost{
+  background:transparent; border:1px solid var(--m3-outline);
+  color:var(--m3-primary);
+  border-radius:999px; padding:9px 18px;
+  font-size:12.5px; font-weight:500; cursor:pointer;
+  transition:background .16s ease, border-color .16s ease;
+}
+.ss-ghost:hover{ background:rgba(168,199,250,.10); border-color:var(--m3-primary); }
+.ss-ver{ font-size:11px; color:var(--m3-on-surface-var); opacity:.85; }
+
+@media (max-width:680px){
+  .ss-title{ font-size:22px; }
+  .ss-sub{ font-size:12px; margin-bottom:18px; }
+  .ss-mode{ padding:14px 13px; border-radius:22px; gap:11px; }
+  .ss-ico{ width:40px; height:40px; font-size:19px; }
+  .ss-txt b{ font-size:16px; }
+  .ss-txt small{ font-size:10.5px; }
+}
+
+/* =========================================================
+   13. 故障提示条（M3 Snackbar / Error Banner 风格）
+   ========================================================= */
+#faultBar{
+  position:absolute; left:50%; bottom:96px; transform:translateX(-50%);
+  z-index:34; width:min(680px, calc(100% - 32px));
+  display:flex; align-items:flex-start; gap:12px;
+  padding:14px 16px;
+  background:var(--m3-error-container);
+  border:1px solid var(--m3-error);
+  border-radius:22px;
+  box-shadow:0 10px 30px rgba(0,0,0,.6);
+  animation:fbIn .22s cubic-bezier(.2,0,0,1);
+}
+@keyframes fbIn{
+  from{ opacity:0; transform:translateX(-50%) translateY(12px) scale(.97); }
+  to  { opacity:1; transform:translateX(-50%) translateY(0) scale(1); }
+}
+#faultBar .fb-ico{
+  flex:0 0 auto; width:34px; height:34px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  background:var(--m3-error); color:var(--m3-on-error);
+  font-size:19px; font-weight:700;
+}
+#faultBar .fb-body{ flex:1 1 auto; min-width:0; }
+#faultBar .fb-title{
+  font-size:14.5px; font-weight:600; color:var(--m3-on-error-container);
+  margin-bottom:3px;
+}
+#faultBar .fb-detail{
+  font-size:12px; line-height:1.6;
+  color:var(--m3-on-error-container); opacity:.92;
+}
+#faultBar .fb-fix{
+  margin-top:7px; font-size:11.5px; line-height:1.6;
+  color:var(--m3-on-error-container);
+}
+#faultBar .fb-fix code{
+  font-family:"JetBrains Mono",ui-monospace,monospace;
+  font-size:11.5px; padding:1px 7px; border-radius:6px;
+  background:rgba(0,0,0,.28); color:#fff; font-weight:600;
+}
+#faultBar .fb-fix .fb-tip{ opacity:.85; }
+#faultBar .fb-again{
+  flex:0 0 auto; align-self:center;
+  background:var(--m3-error); color:var(--m3-on-error);
+  border:none; border-radius:999px;
+  padding:9px 18px; font-size:12.5px; font-weight:600;
+  cursor:pointer; white-space:nowrap;
+  transition:filter .15s ease;
+}
+#faultBar .fb-again:hover{ filter:brightness(1.1); }
+
+@media (max-width:680px){
+  #faultBar{ bottom:76px; padding:11px 13px; gap:9px; border-radius:18px; }
+  #faultBar .fb-ico{ width:28px; height:28px; font-size:16px; }
+  #faultBar .fb-title{ font-size:13px; }
+  #faultBar .fb-detail{ font-size:11px; }
+  #faultBar .fb-fix{ font-size:10.5px; }
+  #faultBar .fb-again{ padding:7px 14px; font-size:11.5px; }
+}
+
 </style>
 </head>
 <body>
 <div id="app">
+
+  <!-- ================= 主界面：模式选择（Material 3） ================= -->
+  <div id="startScreen">
+    <div class="ss-inner">
+      <div class="ss-logo">🤖</div>
+      <h1 class="ss-title">Android Boot Simulator</h1>
+      <p class="ss-sub">手动开机模拟器 · 从 PMIC 上电到进入桌面</p>
+
+      <div class="ss-modes" id="modeCards">
+        <button class="ss-mode" data-mode="normal">
+          <span class="ss-ico">🟢</span>
+          <span class="ss-txt">
+            <b>Normal</b>
+            <em>普通模式</em>
+            <small>不会触发任何故障，跟着流程一步步把手机点亮。</small>
+          </span>
+          <span class="ss-chev">›</span>
+        </button>
+        <button class="ss-mode hard" data-mode="hard">
+          <span class="ss-ico">🔥</span>
+          <span class="ss-txt">
+            <b>Hard</b>
+            <em>困难模式</em>
+            <small>每个阶段都可能出故障：PMIC 烧毁、缺轨、AVB 校验失败、/data 解密失败、zygote 崩溃、bootloop……</small>
+          </span>
+          <span class="ss-chev">›</span>
+        </button>
+      </div>
+
+      <div class="ss-foot">
+        <button id="ssTheme" class="ss-ghost">🎨 主题</button>
+        <span class="ss-ver">v1.1 · Material 3</span>
+      </div>
+    </div>
+  </div>
 
   <!-- ================= 3D 手机视角区 ================= -->
   <div id="stage">
@@ -1139,6 +1357,17 @@ html[data-theme='material'] .tpBody{ height:calc(var(--panel-h) - var(--tp-heigh
         <div id="pkGrid"></div>
       </div>
     </div>
+  </div>
+
+  <!-- ================= 故障提示条 ================= -->
+  <div id="faultBar" class="hidden">
+    <div class="fb-ico">⚠</div>
+    <div class="fb-body">
+      <div class="fb-title" id="fbTitle">故障</div>
+      <div class="fb-detail" id="fbDetail"></div>
+      <div class="fb-fix" id="fbFix"></div>
+    </div>
+    <button id="fbAgain" class="fb-again">重来</button>
   </div>
 
   <!-- ================= 电源键硬件按钮 ================= -->
@@ -54512,7 +54741,8 @@ function progressPct(){
 }
 
 /* ---------------- 评分 ---------------- */
-function computeScore(elapsedMs){
+function computeScore(elapsedMs, opt){
+  opt = opt || {};
   const sec = elapsedMs/1000;
   const pct = progressPct();
   let score = 100;
@@ -54528,6 +54758,16 @@ function computeScore(elapsedMs){
   score -= Math.min(10, G.hintsUsed * 1);
   // 进度缺口
   score -= (100-pct) * 0.4;
+
+  /* ---- 难度模式 / 故障的影响 ----
+     modeMul   —— 评分系数（Hard 给一点奖励）
+     faultCount —— 本局触发过的故障数，每个扣 4 分（最多扣 20）
+     faultFix   —— 修好了故障也算学习，不额外加成 */
+  if (opt.modeMul && opt.modeMul !== 1){
+    score = score * opt.modeMul;
+  }
+  if (opt.faultCount) score -= Math.min(20, opt.faultCount * 4);
+
   score = Math.max(0, Math.round(score));
 
   let grade = 'D';
@@ -55363,6 +55603,7 @@ let bootProgress = 0;   // 0..1 开机动画进度
 let logLines = [];      // 控制台模式下的文字
 let unlockDigits = '';  // 锁屏已输入
 let desktopApps = [];
+let faultLabel = '';    // 故障屏上附加的一行字（可选）
 
 const W = 1024, H = 2048;
 
@@ -55380,6 +55621,17 @@ function renderScreenFrame(dt){
       case 'anim':    drawBootAnim(ctx); break;
       case 'lock':    drawLock(ctx); break;
       case 'desktop': drawDesktop(ctx); break;
+
+      /* ---- 故障 / 失败屏 ---- */
+      case 'redavb':      drawRedAvb(ctx); break;        /* AVB 失败（解锁） */
+      case 'bootlogo_bad':drawBootLogoBad(ctx); break;   /* 未解锁 · 镜像损坏 */
+      case 'reduncaught': drawRedUncaught(ctx); break;   /* 红屏：bootloader 校验失败 */
+      case 'panic':       drawPanic(ctx); break;         /* kernel panic */
+      case 'anim_stuck':  drawAnimStuck(ctx); break;     /* 卡开机动画 */
+      case 'bootloop':    drawBootloop(ctx); break;      /* bootloop */
+      case 'verity':      drawVerity(ctx); break;        /* dm-verity 失败 */
+      case 'death':       drawDeath(ctx); break;         /* 硬件烧毁 */
+
       default:        drawBlack(ctx);
     }
   });
@@ -55387,6 +55639,7 @@ function renderScreenFrame(dt){
 
 function setScreenMode(m){ mode = m; animT = 0; }
 function getScreenMode(){ return mode; }
+function setFaultLabel(s){ faultLabel = s || ''; }
 function setBootProgress(p){ bootProgress = Math.max(0, Math.min(1, p)); }
 function pushLogLine(s){ logLines.push(s); if (logLines.length>40) logLines.shift(); }
 function clearLogLines(){ logLines = []; }
@@ -55662,6 +55915,306 @@ function drawDesktop(ctx){
   ctx.beginPath(); ctx.roundRect(W/2-90, H-48, 180, 10, 5); ctx.fill();
 }
 
+/* =========================================================
+   故障 / 失败屏
+   ========================================================= */
+
+/* 通用的「黑底 + 居中段落」绘制，返回绘制高度 */
+function centerBlock(ctx, lines, opts){
+  opts = opts || {};
+  const { color = '#fff', size = 46, gap = 26, y0 = 0, weight = '600', align = 'center' } = opts;
+  ctx.fillStyle = color;
+  ctx.textAlign = align;
+  ctx.textBaseline = 'alphabetic';
+  let y = y0;
+  for (const ln of lines){
+    ctx.font = `${weight} ${ln.size || size}px ${ln.font || 'Roboto,"Noto Sans SC",sans-serif'}`;
+    ctx.fillStyle = ln.color || color;
+    ctx.fillText(ln.t, ln.x != null ? ln.x : W/2, y);
+    y += (ln.size || size) * 1.35 + gap;
+  }
+  return y;
+}
+
+/* 红屏 + 白色感叹号 + 下方白字：AVB 校验失败（bootloader 已解锁）
+   真机上：黑底 → 中间一个红色三角/圆形感叹号 → 下方白字
+   「Your device is unlocked and can't be trusted.」
+   以及「Visit g.co/ABH」提示去别的设备打开。 */
+function drawRedAvb(ctx){
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+
+  const cx = W/2, cy = H*0.34;
+
+  /* 红色感叹号（M3 的错误色，但这里按真实 Android 的红屏来） */
+  ctx.save();
+  ctx.shadowColor = 'rgba(255,60,60,.9)';
+  ctx.shadowBlur = 40;
+  ctx.fillStyle = '#ff2b2b';
+  ctx.beginPath();
+  ctx.roundRect(cx - 30, cy - 130, 60, 175, 22);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(cx, cy + 92, 34, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  /* 白字 */
+  ctx.fillStyle = '#ffffff';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+  ctx.font = '600 44px Roboto,"Noto Sans SC",sans-serif';
+  ctx.fillText("Your device is unlocked and can't be trusted.", cx, H*0.55);
+  ctx.font = '400 34px Roboto,"Noto Sans SC",sans-serif';
+  ctx.fillStyle = 'rgba(255,255,255,.82)';
+  ctx.fillText('boot / vbmeta 校验失败', cx, H*0.60);
+
+  ctx.font = '600 40px Roboto,"Noto Sans SC",sans-serif';
+  ctx.fillStyle = '#ff9d9d';
+  ctx.fillText('Visit g.co/ABH', cx, H*0.68);
+
+  ctx.font = '400 28px Roboto,"Noto Sans SC",sans-serif';
+  ctx.fillStyle = 'rgba(255,255,255,.6)';
+  ctx.fillText('在其他设备上打开 g.co/ABH 了解详情', cx, H*0.725);
+  ctx.fillText('proceed with caution', cx, H*0.755);
+}
+
+/* bootloader 未解锁 + boot/recovery 镜像损坏：
+   logo 阶段屏幕下方直接跳出红字（类似真机的
+   "The current boot image (boot/recovery) is not verified ... 损坏"）*/
+function drawBootLogoBad(ctx){
+  /* 先画正常的 logo 背景 */
+  drawLogo(ctx);
+
+  /* 上面叠一层红色警告 */
+  ctx.save();
+  const y0 = H*0.80;
+  ctx.fillStyle = 'rgba(0,0,0,.55)';
+  ctx.fillRect(0, y0 - 70, W, 220);
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+
+  ctx.fillStyle = '#ff3b3b';
+  ctx.font = '700 40px Roboto,"Noto Sans SC",sans-serif';
+  ctx.fillText('LEGACY bootloader · 未解锁', W/2, y0 - 22);
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '500 34px Roboto,"Noto Sans SC",sans-serif';
+  ctx.fillText('The current boot image (boot/recovery)', W/2, y0 + 30);
+  ctx.fillText('is not verified and appears to be corrupt.', W/2, y0 + 76);
+  ctx.fillText('当前的 boot / recovery 镜像校验失败 · 已损坏', W/2, y0 + 122);
+  ctx.restore();
+}
+
+/* 红屏：BootROM 校验不通过 —— "SECURITY FAILURE ..." */
+function drawRedUncaught(ctx){
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+
+  ctx.save();
+  ctx.shadowColor = 'rgba(255,60,60,.85)';
+  ctx.shadowBlur = 30;
+  ctx.fillStyle = '#ff2b2b';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+  ctx.font = '700 60px Roboto,"Noto Sans SC",sans-serif';
+  ctx.fillText('SECURITY FAILURE', W/2, H*0.40);
+  ctx.restore();
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '500 40px Roboto,"Noto Sans SC",sans-serif';
+  ctx.fillText('BL1 签名校验失败', W/2, H*0.46);
+
+  ctx.fillStyle = 'rgba(255,255,255,.8)';
+  ctx.font = '400 30px Roboto,"Noto Sans SC",sans-serif';
+  ctx.fillText('BootROM: SHA-256 不匹配 / root of trust 无法验证', W/2, H*0.52);
+  ctx.fillText('引导已停止 —— 设备进入下载 / EDL 模式', W/2, H*0.56);
+
+  ctx.fillStyle = '#ff9d9d';
+  ctx.font = '500 34px Roboto,"Noto Sans SC",sans-serif';
+  ctx.fillText('请重新校验镜像（bootrom_verify）', W/2, H*0.64);
+}
+
+/* kernel panic */
+function drawPanic(ctx){
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+
+  /* 顶部日志块 */
+  ctx.fillStyle = '#cfd8e3';
+  ctx.font = '500 30px ui-monospace,Menlo,Consolas,monospace';
+  const xs = 80;
+  let y = 220;
+  const L = [
+    '[  0.004821] Kernel: Linux version 6.1.25-android14-11 (aarch64)',
+    '[  0.118300] init: initramfs mounted at /',
+    '[  0.992411] ------------[ cut here ]------------',
+    '[  1.020118] Kernel panic - not syncing: VFS: Unable to mount root fs',
+    '[  1.020118] CPU: 0 PID: 1 Comm: swapper/0 Not tainted 6.1.25',
+    '[  1.020118] Call trace:',
+    '[  1.020118]  dump_backtrace+0x1c/0x30',
+    '[  1.020118]  panic+0x150/0x380',
+    '[  1.020118]  mount_block_root+0x1a8/0x2b0',
+    '[  1.020118]  kernel_init+0x2a/0x1d0',
+    '[  1.020118] Kernel Offset: disabled',
+    '[  1.020118] ---[ end Kernel panic - not syncing ]---',
+  ];
+  for (const ln of L){
+    ctx.fillStyle = ln.includes('panic') ? '#ff5555' : '#cfd8e3';
+    ctx.font = (ln.includes('panic')
+      ? '700 30px ui-monospace,Menlo,Consolas,monospace'
+      : '500 30px ui-monospace,Menlo,Consolas,monospace');
+    ctx.fillText(ln, xs, y);
+    y += 62;
+  }
+
+  /* 底部提示 */
+  ctx.textAlign = 'center';
+  ctx.fillStyle = 'rgba(255,255,255,.55)';
+  ctx.font = '400 26px ui-monospace,Menlo,Consolas,monospace';
+  ctx.fillText('// 屏幕不会再动了 —— 只能重新引导内核', W/2, H - 120);
+}
+
+/* 卡在开机动画：只画静态的一帧 + 底部一行说明 */
+function drawAnimStuck(ctx){
+  drawBlack(ctx);
+
+  const cx = W/2, cy = H*0.44;
+  const t = animT;
+
+  const bg = ctx.createRadialGradient(cx, cy, 40, cx, cy, 700);
+  bg.addColorStop(0, 'rgba(30,80,120,.18)');
+  bg.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+  ctx.save();
+  ctx.translate(cx, cy);
+
+  /* 慢慢转的环（越来越慢 —— 看起来像卡住） */
+  ctx.strokeStyle = '#2de28a';
+  ctx.lineWidth = 8;
+  ctx.shadowColor = '#2de28a'; ctx.shadowBlur = 30;
+  const a0 = t * 0.35;
+  ctx.beginPath(); ctx.arc(0, 0, 150, a0, a0 + Math.PI*1.3); ctx.stroke();
+  ctx.strokeStyle = '#3aa0ff';
+  ctx.beginPath(); ctx.arc(0, 0, 190, -a0*1.3, -a0*1.3 + Math.PI*0.7); ctx.stroke();
+
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = '#2de28a';
+  ctx.beginPath(); ctx.roundRect(-46, -42, 92, 84, 14); ctx.fill();
+  ctx.fillStyle = '#04140c';
+  ctx.beginPath(); ctx.arc(-23,-14,8,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(23,-14,8,0,Math.PI*2); ctx.fill();
+  ctx.restore();
+
+  /* 停在 62% 的进度条 + 一直转的小点 */
+  const barY = H*0.80, bw = W*0.62, bx = (W-bw)/2;
+  ctx.fillStyle = 'rgba(60,100,140,.35)';
+  ctx.fillRect(bx, barY, bw, 8);
+  ctx.fillStyle = '#2de28a';
+  ctx.fillRect(bx, barY, bw * 0.62, 8);
+
+  ctx.fillStyle = '#4a8a6e';
+  ctx.font = '18px monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('Android 14  ·  booting  (stuck)', W/2, barY + 46);
+
+  /* 底部说明 */
+  ctx.fillStyle = 'rgba(255,255,255,.5)';
+  ctx.font = '500 30px Roboto,"Noto Sans SC",sans-serif';
+  ctx.fillText('卡在开机动画 —— /data 解密 / 服务拒绝 / zygote 挂了', W/2, H - 150);
+}
+
+/* bootloop：屏幕在 logo 之间来回闪 */
+function drawBootloop(ctx){
+  /* 每 1.6 秒一个周期：0-0.9 亮 logo，0.9-1.6 黑屏 */
+  const period = 1.6;
+  const t = animT % period;
+  if (t < 0.9){
+    drawLogo(ctx);
+    ctx.fillStyle = 'rgba(0,0,0,.5)';
+    ctx.fillRect(0, H*0.80, W, 200);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ff3b3b';
+    ctx.font = '700 36px Roboto,"Noto Sans SC",sans-serif';
+    ctx.fillText('BOOTLOOP — 反复重启中', W/2, H*0.86);
+    ctx.fillStyle = 'rgba(255,255,255,.65)';
+    ctx.font = '400 26px Roboto,"Noto Sans SC",sans-serif';
+    ctx.fillText(`第 ${Math.floor(animT / period) + 1} 次重启`, W/2, H*0.90);
+  } else {
+    drawBlack(ctx);
+  }
+}
+
+/* dm-verity / 系统分区校验失败 */
+function drawVerity(ctx){
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+
+  ctx.save();
+  ctx.shadowColor = 'rgba(255,80,80,.8)';
+  ctx.shadowBlur = 26;
+  ctx.fillStyle = '#ff3b3b';
+  ctx.font = '700 52px Roboto,"Noto Sans SC",sans-serif';
+  ctx.fillText('dm-verity 校验失败', W/2, H*0.40);
+  ctx.restore();
+
+  ctx.fillStyle = '#fff';
+  ctx.font = '500 34px Roboto,"Noto Sans SC",sans-serif';
+  ctx.fillText('/system 哈希树不匹配 — 系统分区被改过', W/2, H*0.47);
+
+  ctx.fillStyle = 'rgba(255,255,255,.72)';
+  ctx.font = '400 28px ui-monospace,Menlo,Consolas,monospace';
+  ctx.fillText('verity: device-mapper target corrupted', W/2, H*0.53);
+  ctx.fillText('init: refusing to mount corrupt rootfs', W/2, H*0.56);
+
+  ctx.fillStyle = '#ff9d9d';
+  ctx.font = '500 32px Roboto,"Noto Sans SC",sans-serif';
+  ctx.fillText('重新挂载 /system 让 dm-verity 重新校验', W/2, H*0.64);
+}
+
+/* 硬件烧毁：PMIC 冒烟 */
+function drawDeath(ctx){
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+
+  /* 一点烟 / 热的感觉 */
+  const t = animT;
+  const g = ctx.createRadialGradient(W/2, H*0.5, 60, W/2, H*0.5, 720);
+  const a = 0.14 + 0.06 * Math.sin(t * 2.2);
+  g.addColorStop(0, `rgba(255,90,40,${a})`);
+  g.addColorStop(0.6, `rgba(120,30,10,${a * 0.5})`);
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+
+  ctx.save();
+  ctx.shadowColor = 'rgba(255,70,40,.9)';
+  ctx.shadowBlur = 34;
+  ctx.fillStyle = '#ff5a3c';
+  ctx.font = '700 62px Roboto,"Noto Sans SC",sans-serif';
+  ctx.fillText('PMIC 烧了', W/2, H*0.42);
+  ctx.restore();
+
+  ctx.fillStyle = '#fff';
+  ctx.font = '500 36px Roboto,"Noto Sans SC",sans-serif';
+  ctx.fillText('电源轨短路 · 过流保护 (OCP) 触发', W/2, H*0.49);
+
+  ctx.fillStyle = 'rgba(255,255,255,.7)';
+  ctx.font = '400 30px Roboto,"Noto Sans SC",sans-serif';
+  ctx.fillText('VDD_CORE 对地短路，电流 > 3.2 A', W/2, H*0.55);
+  ctx.fillText('芯片结温 118 ℃ —— 硬件物理损坏', W/2, H*0.59);
+  ctx.fillText('软件救不回来了，只能换一台机器重来', W/2, H*0.63);
+
+  ctx.fillStyle = 'rgba(255,255,255,.45)';
+  ctx.font = '400 26px ui-monospace,Menlo,Consolas,monospace';
+  ctx.fillText('// no rescue — click 「重来」', W/2, H*0.72);
+}
+
 /* ---------- 锁屏键盘点击区域 ----------
    注意：kw=100，命中半径必须 < 50，否则相邻键的圆会重叠，
    点右的键可能命中左的键（输入 123456 会变样）。这里用方格命中区，
@@ -55680,17 +56233,434 @@ function lockKeyAt(px, py){
 
 function screenDims(){ return { W, H }; }
 
-return { renderScreenFrame, setScreenMode, getScreenMode, setBootProgress, pushLogLine, clearLogLines, setUnlockDigits, setDesktopApps, lockKeyAt, screenDims };
+return { renderScreenFrame, setScreenMode, getScreenMode, setFaultLabel, setBootProgress, pushLogLine, clearLogLines, setUnlockDigits, setDesktopApps, lockKeyAt, screenDims };
 
 })(M);
 
+/* ======== faults.js ======== */
+const FLT = (function(){
+
+/* =========================================================
+   faults.js — 难度模式 + 硬件 / 系统故障系统
+
+   模式：
+     'normal' —— 不会触发任何故障（原版体验）
+     'hard'   —— 每个阶段之间都有概率「中招」，中招后开机失败，
+                 必须先修好（修好 = 继续，修不好 = 重来）
+
+   设计：
+     · 故障按「阶段」挂载：某个阶段完成、要往后走的那一刻掷骰子，
+       命中就在这个阶段挂一个 fault。
+     · 故障分两类：
+         blocking   —— 挡住后面的阶段（必须修复才能继续）
+         soft       —— 不挡路，但会严重降评分
+     · 修复手段：多数故障敲一条命令就能修（fix 字段）；
+       少数（PMIC 烧了）只能「重来」。
+     · 每个故障都带 hint：💡 提示里能看到怎么救。
+   ========================================================= */
+
+/* ---------------- 难度模式 ---------------- */
+const MODES = {
+  normal: {
+    id: 'normal',
+    name: 'Normal',
+    cn: '普通',
+    desc: '不会触发任何故障，按流程一步步把手机点亮。',
+    rate: 0,          /* 每个阶段触发故障的概率 */
+    maxFaults: 0,
+    scoreMul: 1.00    /* 评分系数 */
+  },
+  hard: {
+    id: 'hard',
+    name: 'Hard',
+    cn: '困难',
+    desc: '每个阶段都可能出硬件 / 镜像故障：可能烧板、校验失败、卡开机动画。',
+    rate: 0.55,       /* 每个阶段触发故障的概率 */
+    maxFaults: 4,     /* 一局最多触发几次 */
+    scoreMul: 1.12    /* 评分系数（活下来值得奖励） */
+  }
+};
+
+const MODE = { id: 'normal' };
+
+function modeDef(){
+  return MODES[MODE.id] || MODES.normal;
+}
+function isHard(){ return MODE.id === 'hard'; }
+function setMode(id){
+  MODE.id = MODES[id] ? id : 'normal';
+  return MODE.id;
+}
+
+/* =========================================================
+   故障库
+
+   phase      —— 在哪个阶段「完成时」可能触发
+   prob       —— 在候选里的抽取权重
+   blocking   —— true = 挡住后续阶段
+   title      —— 一句话标题
+   detail     —— 详细说明（故障面板 / 提示里显示）
+   fix        —— 修复用的命令（null = 只能「重来」）
+   fixTip     —— 告诉玩家怎么救
+   screen     —— 屏幕上要切到什么状态（screen.js 认这个 key）
+   log        —— 触发时往终端里刷的红色日志
+   ========================================================= */
+const FAULTS = [
+  /* ---------- 阶段 0：PMIC 上电 ---------- */
+  {
+    id: 'pmic_burn',
+    phase: 0,
+    prob: 1.0,
+    blocking: true,
+    title: 'PMIC 烧了',
+    detail: '电源轨输出对地短路 → PMIC 过流冒烟。芯片物理损坏，软件救不回来。',
+    fix: null,
+    fixTip: '没有任何软件手段可以修复 —— 只能点「重来」换一台机器。',
+    screen: 'death',
+    log: [
+      '✗ PMIC: VDD_CORE 输出对地短路 — 输出电流 > 3.2 A',
+      '✗ PMIC: 过流保护 (OCP) 触发，结温 118 ℃',
+      '✗ PMIC: 冒烟了。电源轨无输出，SoC 无法释放复位。'
+    ]
+  },
+
+  /* ---------- 阶段 1：BootROM ---------- */
+  {
+    id: 'rail_missing',
+    phase: 1,
+    prob: 1.0,
+    blocking: true,
+    title: '缺轨：DRAM 电源轨没起来',
+    detail: 'VDD_DRAM 这条轨没使能 → DRAM 没电 → 后面的 bl2_dram 必然失败。',
+    fix: 'power_on ram',
+    fixTip: '缺的是 DRAM 的电源轨。回 PMIC 面板（或 power 查看状态）把它点亮：power_on ram',
+    screen: 'black',
+    log: [
+      '✗ BootROM: DRAM 初始化失败 — VDD_DRAM 未使能（0.00 V）',
+      '✗ BootROM: 疑似电源轨缺失，检查 PMIC 供电状态'
+    ]
+  },
+  {
+    id: 'brom_sig_fail',
+    phase: 1,
+    prob: 0.7,
+    blocking: true,
+    title: 'BootROM 验签失败',
+    detail: 'BL1 镜像的签名 / 哈希与芯片 fuse 里的 root of trust 不匹配。',
+    fix: 'bootrom_verify',
+    fixTip: '重新做一遍镜像签名校验：bootrom_verify（失败会红屏，再试一次能过）',
+    screen: 'reduncaught',
+    log: [
+      '✗ BootROM: BL1 签名校验失败 — SHA-256 不匹配',
+      '✗ BootROM: 公钥链 (root of trust) 无法验证该镜像',
+      '✗ SECURITY FAILURE — 停止引导'
+    ]
+  },
+
+  /* ---------- 阶段 2：Bootloader ---------- */
+  {
+    id: 'avb_fail_unlocked',
+    phase: 2,
+    prob: 1.0,
+    blocking: true,
+    title: 'AVB 校验失败（bootloader 已解锁）',
+    detail: 'AVB 2.0 / verified boot 校验没过。设备 bootloader 处于 unlocked 状态，' +
+            '所以屏幕上是红色 ! 和提示文字，告诉你去其它设备打开 g.co/ABH。',
+    fix: 'avb_verify',
+    fixTip: '重新校验一次即可（校验链里有镜像被改过）：avb_verify',
+    screen: 'redavb',
+    log: [
+      '✗ BL3: AVB 2.0 校验失败 — vbmeta 摘要不匹配',
+      '✗ BL3: verified boot: 哈希 / 签名链断裂',
+      '⚠ bootloader 已解锁 → 显示红色感叹号警告屏'
+    ]
+  },
+  {
+    id: 'bl_unlocked_bad_image',
+    phase: 2,
+    prob: 0.6,
+    blocking: true,
+    title: 'bootloader 未解锁 · boot 镜像已损坏',
+    detail: 'bootloader 还没解锁，却读到一份被改坏的 boot / recovery 镜像。' +
+            '开机 logo 阶段就跳出红字，直接拒绝启动。',
+    fix: 'avb_verify',
+    fixTip: '把镜像重新校验一遍（或重刷一份干净的 boot/recovery）：avb_verify',
+    screen: 'bootlogo_bad',
+    log: [
+      '✗ BL3: boot 镜像校验失败 — 该镜像已被修改 / 损坏',
+      '✗ BL3: bootloader 未解锁，无法引导未验证的 boot / recovery 镜像',
+      '✗ 请刷回官方镜像后重试'
+    ]
+  },
+  {
+    id: 'dtbo_missing',
+    phase: 2,
+    prob: 0.5,
+    blocking: false,
+    title: 'dtbo 分区校验和不匹配',
+    detail: 'dtbo 覆盖层校验和不对 —— 内核能起来，但设备树少了平台节点，部分外设不可用。',
+    fix: 'avb_verify',
+    fixTip: '重跑 avb_verify 让校验链重新走一遍；不管它也行（会扣分）。',
+    screen: 'logo',
+    log: [
+      '⚠ BL3: dtbo 覆盖层校验和不匹配 — 设备树可能不完整',
+      '⚠ 内核仍可引导，但部分外设 / 传感器可能缺失'
+    ]
+  },
+
+  /* ---------- 阶段 3：Kernel ---------- */
+  {
+    id: 'kernel_panic',
+    phase: 3,
+    prob: 0.8,
+    blocking: true,
+    title: 'kernel panic（内核崩溃）',
+    detail: '内核初始化时发生 panic —— 可能是内核镜像或设备树不匹配。',
+    fix: 'kernel_boot',
+    fixTip: '用正确配置重新引导内核：kernel_boot',
+    screen: 'panic',
+    log: [
+      '✗ Kernel panic — not syncing: VFS: Unable to mount root fs',
+      '✗ Kernel: 内核初始化失败，系统停在这里不再前进'
+    ]
+  },
+
+  /* ---------- 阶段 4：first_stage_init ---------- */
+  {
+    id: 'data_decrypt_fail',
+    phase: 4,
+    prob: 1.0,
+    blocking: true,
+    title: '/data 解密失败',
+    detail: 'vold / FBE 派生不出 DE 密钥 → /data 解不开。系统卡在开机动画里反复循环。',
+    fix: 'fbe_de_key',
+    fixTip: '/metadata 上挂着的 KeyMint / FBE 材料要重新派生一次密钥：fbe_de_key',
+    screen: 'anim_stuck',
+    log: [
+      '✗ vold: 无法从 KeyMint 派生 DE 密钥（keystore2 返回错误）',
+      '✗ vold: /data 解密失败 — FBE 解锁超时',
+      '✗ init: 卡在 first_stage_init，屏幕停在开机动画'
+    ]
+  },
+  {
+    id: 'system_avb_fail',
+    phase: 4,
+    prob: 0.6,
+    blocking: true,
+    title: 'dm-verity 校验失败',
+    detail: '/system 的 dm-verity 哈希树对不上 —— 系统分区被改过。',
+    fix: 'mount system /system',
+    fixTip: '重新挂一次 /system，让 dm-verity 重新校验：mount system /system',
+    screen: 'verity',
+    log: [
+      '✗ init: dm-verity 校验失败 — /system 哈希树不匹配',
+      '✗ init: 拒绝以损坏的根文件系统继续引导'
+    ]
+  },
+
+  /* ---------- 阶段 5：second_stage_init ---------- */
+  {
+    id: 'selinux_blocked',
+    phase: 5,
+    prob: 0.6,
+    blocking: true,
+    title: 'SELinux 拒绝访问',
+    detail: '某个 native 服务被 SELinux 拒了（avc: denied）—— 再急也得先过策略。',
+    fix: 'selinux_setup',
+    fixTip: '重新加载 SELinux 策略：selinux_setup（然后 setenforce 1）',
+    screen: 'anim_stuck',
+    log: [
+      '✗ avc: denied { read } for service=servicemanager scontext=u:r:init:s0',
+      '✗ init: 服务被 SELinux 拦下，second_stage 无法继续'
+    ]
+  },
+
+  /* ---------- 阶段 6：Zygote ---------- */
+  {
+    id: 'zygote_crash',
+    phase: 6,
+    prob: 1.0,
+    blocking: true,
+    title: 'zygote 崩溃',
+    detail: 'zygote 一启动就退出（SIGSEGV in libart）→ system_server 永远起不来。',
+    fix: 'zygote_start',
+    fixTip: '把 zygote 重新拉起来（zygote_start），然后接着往下走。',
+    screen: 'anim_stuck',
+    log: [
+      '✗ Fatal signal 11 (SIGSEGV) in libart.so — zygote64 崩溃',
+      '✗ init: zygote 退出 (code 1)，重启次数过多已放弃',
+      '✗ system_server 永远等不到 zygote fork'
+    ]
+  },
+
+  /* ---------- 阶段 7：SystemServer ---------- */
+  {
+    id: 'ss_watchdog',
+    phase: 7,
+    prob: 0.6,
+    blocking: true,
+    title: 'system_server watchdog 超时',
+    detail: 'SystemServer 启动阶段看门狗超时 → watchdog 把系统拉去重启。',
+    fix: 'systemserver_main',
+    fixTip: '重新进入 SystemServer.main()：systemserver_main',
+    screen: 'bootloop',
+    log: [
+      '✗ Watchdog: system_server 在启动服务时被阻塞 60s',
+      '✗ Watchdog: 触发系统重启 → bootloop（开机动画反复循环）'
+    ]
+  },
+
+  /* ---------- 阶段 8：SystemUI ---------- */
+  {
+    id: 'sysui_crash',
+    phase: 8,
+    prob: 0.8,
+    blocking: true,
+    title: 'SystemUI 崩溃（黑屏）',
+    detail: 'SystemUI 反复崩溃 → 屏幕一片黑，只有状态栏偶尔闪一下。',
+    fix: 'systemui_start',
+    fixTip: '重新启动 SystemUI：systemui_start',
+    screen: 'black',
+    log: [
+      '✗ AndroidRuntime: FATAL EXCEPTION in com.android.systemui',
+      '✗ ActivityManager: Process com.android.systemui has died',
+      '✗ 屏幕变黑 — Keyguard / StatusBar 都没了'
+    ]
+  },
+
+  /* ---------- 阶段 9：解锁 ---------- */
+  {
+    id: 'ce_decrypt_fail',
+    phase: 9,
+    prob: 0.7,
+    blocking: true,
+    title: 'CE 存储解密失败',
+    detail: 'KeyMint 派生 CE 密钥失败 → 用户私有数据打不开，解锁后仍然黑屏。',
+    fix: 'unlock 123456',
+    fixTip: '重新解一次锁屏（unlock 123456），让 CE 密钥重新派生。',
+    screen: 'lock',
+    log: [
+      '✗ vold: CE 密钥派生失败 — 无法解锁凭据加密存储',
+      '✗ AMS: 用户 0 解锁失败，无法进入桌面'
+    ]
+  }
+];
+
+/* =========================================================
+   运行时状态
+   ========================================================= */
+const F = {
+  fired: [],        /* 已经触发过的故障 id（本局，避免重复） */
+  active: null,     /* 当前挂着的故障对象（null = 没有） */
+  history: [],      /* 本局历史：{ id, title, phase, ts } */
+  fixed: [],        /* 已修好的故障 id */
+  blocks: 0         /* 一共挡了多少次（评分扣分类用） */
+};
+
+function resetFaults(){
+  F.fired = [];
+  F.active = null;
+  F.history = [];
+  F.fixed = [];
+  F.blocks = 0;
+}
+
+function faultActive(){ return !!F.active; }
+function activeFault(){ return F.active; }
+function faultCount(){ return F.history.length; }
+
+/* 找故障对象 */
+function faultById(id){
+  return FAULTS.find(x => x.id === id) || null;
+}
+
+/* =========================================================
+   触发
+   ========================================================= */
+
+/* 某个阶段「完成、要往后走」的时候调用：掷骰子
+   返回 true = 中招了（调用方应该不要再 setPhase 下一阶段） */
+function rollOnPhaseDone(phase, ctx){
+  const m = modeDef();
+  if (m.rate <= 0) return false;                 /* Normal：永不触发 */
+  if (F.active) return false;                    /* 已经有一个没修好 */
+  if (F.history.length >= m.maxFaults) return false;
+
+  /* 本阶段可触发的故障（排除本局已经触发过的） */
+  const pool = FAULTS.filter(f => f.phase === phase && !F.fired.includes(f.id));
+  if (!pool.length) return false;
+
+  if (Math.random() > m.rate) return false;
+
+  /* 按权重抽一个 */
+  const total = pool.reduce((a, b) => a + (b.prob || 1), 0);
+  let r = Math.random() * total;
+  let pick = pool[0];
+  for (const f of pool){
+    r -= (f.prob || 1);
+    if (r <= 0){ pick = f; break; }
+  }
+
+  fire(pick, ctx);
+  return true;
+}
+
+/* 立刻触发一个指定故障（ctx: { log, alarm } 由 main 注入） */
+function fire(fault, ctx){
+  if (!fault) return null;
+  F.fired.push(fault.id);
+  F.active = fault;
+  F.history.push({ id: fault.id, title: fault.title, phase: fault.phase, ts: Date.now() });
+  F.blocks++;
+  ctx = ctx || {};
+  if (ctx.log && fault.log){
+    for (const ln of fault.log) ctx.log(ln, 'err');
+  }
+  if (ctx.alarm) ctx.alarm(fault);
+  return fault;
+}
+
+/* 修好了 —— 清掉 active（记进 fixed） */
+function clearActive(){
+  if (F.active) F.fixed.push(F.active.id);
+  F.active = null;
+}
+
+/* =========================================================
+   修复
+   ========================================================= */
+function canFix(fault){
+  return !!(fault && fault.fix);
+}
+
+/* 给「故障面板」用的摘要 */
+function faultSummary(fault){
+  const f = fault || F.active;
+  if (!f) return null;
+  return {
+    id: f.id,
+    title: f.title,
+    detail: f.detail,
+    phase: f.phase,
+    blocking: !!f.blocking,
+    fix: canFix(f) ? f.fix : null,
+    fixTip: f.fixTip || '',
+    canFix: canFix(f)
+  };
+}
+
+return { MODES, MODE, modeDef, isHard, setMode, FAULTS, F, resetFaults, faultActive, activeFault, faultCount, faultById, rollOnPhaseDone, fire, clearActive, canFix, faultSummary };
+
+})();
+
 /* ======== hints.js ======== */
-const H = (function(){
+const H = (function(FLT){
 
 /* =========================================================
    hints.js — 每个阶段的 💡 提示（可翻开/翻页）
    每条尽量写清楚：做什么 → 具体命令 → 为什么/注意点
    ========================================================= */
+/* import from ./faults.js → 用命名空间对象访问 */
 const HINTS = {
   0: [
     '<b>阶段 0 · PMIC 上电</b>：先<b>长按右下角的 ⏻ 电源键</b>（或点 3D 手机右侧的粉色实体电源键）。<br>PMIC / EC 会做几十毫秒的<b>消抖</b>，确认这是一次真正的开机。',
@@ -55776,7 +56746,15 @@ const HINTS = {
 };
 
 function getHints(phaseNum){
-  return HINTS[phaseNum] || HINTS[0];
+  const base = HINTS[phaseNum] || HINTS[0];
+  if (FLT.isHard()){
+    const tip = '<b>\uD83D\uDD25 Hard 模式</b>：每个阶段结束时都可能招中故障。' +
+      '<b>中招后</b>：用 <code>fault</code> 看详情，<br>' +
+      '用 <code>fix</code> 看修复命令，敲对它会自动继续被中断的阶段。<br>' +
+      '修不好（如 PMIC 烧）只能点「重来」。';
+    return [...base, tip];
+  }
+  return base;
 }
 
 /* 所有阶段提示的总索引，用于「上一条/下一条」跨阶段翻页 */
@@ -55790,7 +56768,7 @@ function allHintPages(){
 
 return { HINTS, getHints, allHintPages };
 
-})();
+})(FLT);
 
 /* ======== theme.js ======== */
 const THEME = (function(){
@@ -56183,6 +57161,8 @@ function addScore(rec){
     orderSkips: rec.orderSkips | 0,
     hintsUsed: rec.hintsUsed | 0,
     pct: Math.round(rec.pct || 100),
+    mode: rec.mode === 'hard' ? 'hard' : 'normal',
+    faultCount: rec.faultCount | 0,
     ts: Date.now()
   });
   saveScores(list);
@@ -56224,7 +57204,7 @@ return { loadScores, saveScores, addScore, clearScores, fmtDur, fmtDate, bestSco
 })();
 
 /* ======== commands.js ======== */
-const C = (function(S, T, SCR){
+const C = (function(S, T, SCR, FLT){
 
 /* =========================================================
    commands.js — 命令解析 + 启动阶段推进（第一部分：阶段 0~4）
@@ -56233,7 +57213,42 @@ const C = (function(S, T, SCR){
 /* import from ./state.js → 用命名空间对象访问 */
 /* import from ./terminal.js → 用命名空间对象访问 */
 /* import from ./screen.js → 用命名空间对象访问 */
+/* import from ./faults.js → 用命名空间对象访问 */
 const G = S.G;
+
+/* =========================================================
+   故障系统挂钩
+   ---------------------------------------------------------
+   pickFaultCtx()    —— 由 main.js 注入 { log, alarm, refresh }
+   faultCtx()        —— 本地把 terminal 的 print 直接接上
+   ========================================================= */
+function faultCtx(alarm){
+  return {
+    log: (msg, cls) => T.print(msg, cls || 'err'),
+    alarm: alarm || (() => {})
+  };
+}
+
+/* 阶段「完成、要往后走」时掷一次骰子。
+   中招返回 true（调用方就不要 setPhase 了）。 */
+function faultCheck(phase, alarm){
+  return FLT.rollOnPhaseDone(phase, faultCtx(alarm));
+}
+
+/* 屏幕失败态：故障触发时直接把屏幕切过去 */
+function forceScreen(kind){
+  SCR.setScreenMode(kind);
+}
+
+/* 故障挡住时的统一提示 */
+function faultBlocked(){
+  const f = FLT.activeFault();
+  if (!f) return false;
+  T.print(`✗ 设备卡在故障状态：${f.title}`, 'err');
+  if (f.fix) T.print(`  修复：<code>${f.fix}</code>　（提示：${f.fixTip}）`, 'info');
+  else       T.print('  ' + (f.fixTip || '这个故障只能「重来」。'), 'info');
+  return true;
+}
 
 /* 回调（由 main.js 注入） */
 const cb = {
@@ -56245,7 +57260,8 @@ function setCallbacks(c){ Object.assign(cb, c); }
 /* =========================================================
    阶段推进 / 辅助
    ========================================================= */
-function setPhase(n, opts={}){
+/* 真正推进阶段（不掷骰子） */
+function _nextPhase(n, opts={}){
   if (n === G.phase) return;
   G.phase = n;
   const p = S.PHASES[n] || S.PHASES[S.PHASES.length-1];
@@ -56255,6 +57271,45 @@ function setPhase(n, opts={}){
   cb.refresh();
   if (opts.silent !== true) T.print('');
 }
+
+/* 对外：setPhase(n)
+   —— 从阶段 n-1「往后走」的时候，先掷一次故障骰子。
+   中招就停在这里（故障屏 + 挡住所有命令），修好了才能继续。 */
+function setPhase(n, opts={}){
+  if (n === G.phase) return;
+  /* 往前推进时才有故障可触发（回退不算） */
+  if (n > G.phase && G.phase >= 0){
+    const hit = faultCheck(G.phase, () => cb.refresh && cb.refresh());
+    if (hit){
+      /* 记住本来要去哪一阶段：故障修好后自动补上这一步 */
+      _pendingPhase = { n, opts };
+      T.print('');
+      T.print('❗ 设备故障：本次开机被中断', 'err');
+      T.print(`   阶段 ${(S.PHASES[G.phase] || {}).name || G.phase} 完成时触发 — ` +
+               `${(FLT.activeFault() || {}).title || ''}`, 'err');
+      T.print('   按提示修复后才能继续；修不好的话只能「重来」。', 'dim');
+      cb.goPhase(G.phase);
+      cb.refresh();
+      return;
+    }
+  }
+  _pendingPhase = null;
+  _nextPhase(n, opts);
+}
+
+/* 已经中招的「下一阶段」 */
+let _pendingPhase = null;
+
+/* 故障修好之后调用：把刚才中断掉的阶段推进补上 */
+function resumePendingPhase(){
+  if (!_pendingPhase) return false;
+  const { n, opts } = _pendingPhase;
+  _pendingPhase = null;
+  _nextPhase(n, opts);
+  return true;
+}
+
+function hasPendingPhase(){ return !!_pendingPhase; }
 
 function screenForPhase(n){
   switch(n){
@@ -56300,6 +57355,22 @@ function powerRail(partId){
   }
   const part = S.POWER_PARTS.find(p => p.id === partId);
   if (!part) return false;
+
+  /* 故障状态：只有「缺轨」能被这条命令修好（补上缺的那条轨） */
+  if (FLT.activeFault()){
+    const f = FLT.activeFault();
+    if (f.id === 'rail_missing' && partId === 'ram'){
+      G.powered.ram = true;
+      FLT.clearActive();
+      T.print('PMIC: 使能 VDD_DRAM (1.10 V) → DRAM ✔', 'ok');
+      T.print('✔ 已补上缺失的电源轨 — 故障排除', 'ok');
+      cb.refresh();
+      return true;
+    }
+    faultBlocked();
+    return false;
+  }
+
   if (G.powered[partId]){ T.print(`${part.rail} 已供电。`, 'warn'); return false; }
   // 顺序约束：先核心电压 VDD_CORE 再 IO/外设
   const CORE = ['soc','ram'];
@@ -56359,6 +57430,60 @@ def('links', () => {
     T.print(`  ${on?'●':'○'} ${s.at.padEnd(16)} ← ${s.link}  (${s.desc})`, on?'ok':'dim');
   }
 }, '查看需要创建的软链接', 4);
+
+/* =========================================================
+   故障系统命令（任何阶段都能用）
+   ========================================================= */
+def('fault', () => {
+  const f = FLT.activeFault();
+  if (!f){
+    T.print(`当前没有故障。难度：${FLT.isHard() ? 'Hard（每个阶段都可能中招）' : 'Normal（不会出故障）'}`, 'info');
+    if (FLT.F.history.length){
+      T.print('本局已触发过的故障：', 'info');
+      for (const h of FLT.F.history) T.print(`  · ${h.title}`, 'dim');
+    }
+    return;
+  }
+  T.print('╔═ 当前故障 ═══════════════════════════', 'err');
+  T.print(`║ ${f.title}`, 'err');
+  T.print(`║ ${f.detail}`, 'info');
+  T.print(`║ 阶段：${(S.PHASES[f.phase] || {}).name || f.phase}`, 'dim');
+  if (f.fix) T.print(`║ 修复命令：<code>${f.fix}</code>`, 'ok');
+  else       T.print('║ 无法用软件修复 —— 只能「重来」', 'err');
+  T.print(`║ 💡 ${f.fixTip}`, 'warn');
+  T.print('╚══════════════════════════════════════', 'err');
+}, '查看当前故障 / 故障历史', -1);
+
+def('fix', () => {
+  const f = FLT.activeFault();
+  if (!f){ T.print('现在没有故障需要修。', 'info'); return; }
+  if (!f.fix){
+    T.print(`✗ 「${f.title}」是物理损坏，软件修不了 —— 请点「重来」。`, 'err');
+    return;
+  }
+  T.print(`→ 用这条命令修：<code>${f.fix}</code>`, 'ok');
+  T.print(`  ${f.fixTip}`, 'dim');
+}, '提示当前故障怎么修', -1);
+
+/* 调试：主动注入一个故障（开发 / 演示用） */
+def('fault_inject', (args) => {
+  const id = args[0];
+  if (!id){
+    T.print('用法：fault_inject <故障id>　可选：' + FLT.FAULTS.map(f => f.id).join(', '), 'err');
+    return;
+  }
+  const f = FLT.faultById(id);
+  if (!f){ T.print(`✗ 没有这个故障：${id}`, 'err'); return; }
+  if (FLT.F.active){ T.print('✗ 已经有未修复的故障了', 'err'); return; }
+  FLT.fire(f, faultCtx(() => cb.refresh && cb.refresh()));
+  T.print(`⚡ 已注入故障：${f.title}`, 'err');
+  cb.refresh();
+}, '（调试）主动注入一个指定故障', -1);
+
+def('mode', () => {
+  T.print(`当前难度：${FLT.isHard() ? 'Hard' : 'Normal'}（${FLT.modeDef().desc}）`, 'info');
+  T.print('难度在主界面选择；游戏中不能切换。', 'dim');
+}, '查看当前难度模式', -1);
 
 /* =========================================================
    阶段 0：PMIC 上电
@@ -56706,13 +57831,13 @@ function checkFsDone(){
   }
 }
 
-return { G, cb, setCallbacks, setPhase, screenForPhase, allPowered, needPhase, powerRail, CMDS };
+return { G, faultCtx, faultCheck, forceScreen, cb, setCallbacks, setPhase, resumePendingPhase, hasPendingPhase, screenForPhase, allPowered, needPhase, powerRail, CMDS };
 
-})(S, T, SCR);
+})(S, T, SCR, FLT);
 
 /* ======== commands2.js ======== */
-const C2 = (function(S, T, SCR, __dep3){
-const { CMDS, G, cb, setPhase, needPhase } = __dep3;
+const C2 = (function(S, T, SCR, __dep3, FLT){
+const { CMDS, G, cb, setPhase, needPhase, resumePendingPhase } = __dep3;
 
 /* =========================================================
    commands2.js — 第二部分：阶段 5~9 + 命令分发 + 补全
@@ -56722,6 +57847,7 @@ const { CMDS, G, cb, setPhase, needPhase } = __dep3;
 /* import from ./terminal.js → 用命名空间对象访问 */
 /* import from ./screen.js → 用命名空间对象访问 */
 /* import from ./commands.js → 用命名空间对象访问 */
+/* import from ./faults.js → 用命名空间对象访问 */
 function def(name, fn, desc, phase){
   CMDS[name] = { fn, desc: desc||'', phase: phase ?? -1 };
 }
@@ -57095,6 +58221,20 @@ function gc_startWinCountdown(){
   }, 2000);
 }
 
+/* 判断这次输入是不是这条故障的「修复命令」
+   —— 比对命令名 + 参数（避免 power_on soc 也算修好缺轨） */
+function fixMatches(f, name, args){
+  if (!f || !f.fix) return false;
+  const fp = f.fix.split(/\s+/);
+  if (fp[0] !== name) return false;
+  if (fp.length <= 1) return true;           // 命令本身没有参数
+  /* 有参数时要求前几个参数一致（如 power_on ram / mount system /system） */
+  for (let i = 1; i < fp.length; i++){
+    if ((args[i-1] || '') !== fp[i]) return false;
+  }
+  return true;
+}
+
 /* =========================================================
    命令分发
    ========================================================= */
@@ -57109,6 +58249,23 @@ function execCommand(raw){
   // 特殊：power 相关
   if (name === 'power' && args[0] === 'on'){ return execCommand('power_on ' + args[1]); }
 
+  /* ---------- 故障拦截 ----------
+     设备卡在故障状态时：
+       · 允许「修复命令」和查看类命令通过
+       · 其它一切命令都被挡住，并告诉玩家怎么修 */
+  if (FLT.activeFault()){
+    const f = FLT.activeFault();
+    const isFix = fixMatches(f, name, args);
+    const isReadOnly = ['fault','fix','help','mode','fault_inject','ls','parts','links','services'].includes(name);
+    if (!isFix && !isReadOnly){
+      T.print(`✗ 设备故障中（${f.title}）—— 这条命令没用，先把故障修好`, 'err');
+      if (f.fix) T.print(`  修复命令：<code>${f.fix}</code>（${f.fixTip}）`, 'info');
+      else       T.print('  ' + (f.fixTip || '只能「重来」'), 'info');
+      cb.refresh();
+      return;
+    }
+  }
+
   const cmd = CMDS[name];
   if (!cmd){
     G.wrongCmds++;
@@ -57122,11 +58279,20 @@ function execCommand(raw){
     cb.refresh();
     return;
   }
+  const beforeFault = FLT.activeFault();
   try {
     cmd.fn(args);
   } catch(e){
     T.print('✗ 命令执行出错：' + e.message, 'err');
     console.error(e);
+  }
+  /* 修复成功了？—— 命令执行前有故障、执行后没了 */
+  if (beforeFault && !FLT.activeFault()){
+    T.print(`✔ 故障已排除：${beforeFault.title}`, 'ok');
+    T.print('→ 继续往下走', 'dim');
+    if (cb.toast) cb.toast('✔ 故障已修复', 'good');
+    /* 把刚才被故障顶掉的那一步补上（例如 bootrom_jump 被拦在阶段1） */
+    setTimeout(() => { resumePendingPhase(); cb.refresh(); }, 400);
   }
   cb.refresh();
 }
@@ -57207,10 +58373,10 @@ function completionCandidates(prefix){
 
 return { doUnlock, gc_startWinCountdown, execCommand, completionCandidates };
 
-})(S, T, SCR, C);
+})(S, T, SCR, C, FLT);
 
 /* ======== main.js ======== */
-const MAIN = (function(S, T, SCR, __dep3, __dep4, C2, __dep6, TM, SCORE){
+const MAIN = (function(S, T, SCR, __dep3, __dep4, C2, __dep6, TM, SCORE, FLT){
 const { initThree, setViewFace, setPowerLight, pulsePowerButton, pickScreenPixel, pick3D, projectPartToCanvas, VIEW } = __dep3;
 const { setCallbacks, powerRail, setPhase, allPowered, CMDS } = __dep4;
 const { getHints, allHintPages } = __dep6;
@@ -57228,6 +58394,11 @@ const { getHints, allHintPages } = __dep6;
 /* import from ./hints.js → 用命名空间对象访问 */
 /* import from ./theme.js → 用命名空间对象访问 */
 /* import from ./scores.js → 用命名空间对象访问 */
+/* import from ./faults.js → 用命名空间对象访问 */
+/* =========================================================
+   main.js — 装配层：UI 绑定 / PMIC 拖拽 / 启动命令行 /
+             提示灯泡 / 电源键 / 通关面板
+   ========================================================= */
 const { execCommand, completionCandidates } = C2;
 const G = S.G;
 const ThemeUI = TM;
@@ -57258,11 +58429,55 @@ function boot(){
     powerPanel: openPmic, grubEditor: openGrubEditor,
     win: showWin, openModal
   });
+
+  /* ---- 主界面：先选难度，再开局 ---- */
+  try { bindStartScreen(); } catch (e) { console.error('[startScreen]', e); }
+
   S.resetGame();
   SCR.setScreenMode('off');
   drawScreenOff();
   refreshAll();
+  /* printIntro() 推迟到玩家选完模式后（见 startGame） */
+}
+
+/* =========================================================
+   主界面：模式选择（Normal / Hard）
+   ========================================================= */
+let _gameStarted = false;
+function bindStartScreen(){
+  const rs = $('startScreen');
+  if (!rs){ startGame('normal'); return; }
+  rs.querySelectorAll('.ss-mode').forEach(btn => {
+    btn.addEventListener('click', () => startGame(btn.dataset.mode || 'normal'));
+  });
+  const th = $('ssTheme');
+  if (th) th.addEventListener('click', () => {
+    try { TM.themeOpenPanel(); } catch (e) {}
+  });
+}
+
+/* 选择模式 → 收掉主界面 → 正式开局 */
+function startGame(mode){
+  if (_gameStarted) return;
+  _gameStarted = true;
+
+  FLT.setMode(mode);
+  FLT.resetFaults();
+
+  const rs = $('startScreen');
+  if (rs){ rs.classList.add('ss-hide'); setTimeout(() => rs.remove(), 220); }
+
   printIntro();
+  if (FLT.isHard()){
+    T.print('', 'dim');
+    T.print('🔥 <b>Hard 模式</b>：设备随时可能出故障（PMIC 烧毁 / 缺轨 / AVB 校验失败 / ' +
+            '/data 解密失败 / zygote 崩溃 / bootloop …）', 'err');
+    T.print('   中招后按提示修复，修不好的话只能点「重新开始」。', 'dim');
+    toast('🔥 Hard 模式已开始', 'bad');
+  } else {
+    toast('🟢 Normal 模式已开始', 'good');
+  }
+  refreshAll();
 }
 
 /* 3D 挂了也给用户一个明确提示（并且不影响命令行走完流程） */
@@ -57516,6 +58731,10 @@ let pwrTimer = null;
 let pwrBusy = false;
 function onPowerKey(){
   if (pwrBusy) return;                      // pointerdown + click 双触发去重
+  if (!_gameStarted){                        // 主界面还没选模式
+    toast('先在上方选一个难度', 'bad');
+    return;
+  }
   if (G.phase >= 0) {
     toast('已开机，无需重复按电源键', '');
     return;
@@ -58000,6 +59219,7 @@ function onInputKey(e){
     if (!v) return;
     T.setInput('');
     T.hideCompletion();
+    if (!_gameStarted){ toast('先选一个难度模式', 'bad'); return; }
     execCommand(v);
     return;
   }
@@ -58036,8 +59256,40 @@ function refreshAll(){
   updatePowerLights();
   // 阶段变化时自动弹出提示
   checkHintAutoPop();
+  // 故障提示条
+  renderFaultBar();
 }
 
+/* =========================================================
+   故障提示条（#faultBar）
+   ========================================================= */
+let _fbBound = false;
+function renderFaultBar(){
+  const bar = $('faultBar');
+  if (!bar) return;
+  // 绑定「重来」按钮（只绑一次）
+  if (!_fbBound){
+    _fbBound = true;
+    const again = $('fbAgain');
+    if (again) again.addEventListener('click', () => { location.reload(); });
+  }
+  const f = FLT.activeFault();
+  if (!f){
+    bar.classList.add('hidden');
+    return;
+  }
+  bar.classList.remove('hidden');
+  const t = $('fbTitle'), d = $('fbDetail'), fx = $('fbFix');
+  if (t) t.textContent = '⚠ 故障：' + f.title;
+  if (d) d.textContent = f.detail || '';
+  if (fx){
+    if (f.fix){
+      fx.innerHTML = '修复：<code>' + f.fix + '</code> • ' + (f.fixTip || '');
+    } else {
+      fx.innerHTML = '<b style="color:var(--m3-error)">无法修复</b> • ' + (f.fixTip || '只能点「重来」重新开机');
+    }
+  }
+}
 function updatePowerLights(){
   try {
     for (const p of S.POWER_PARTS){
@@ -58218,12 +59470,13 @@ function openScoresBoard(){
     html += `<div class="sbBest">最高分 <b>${best.score}</b> · 评级 <b>${best.grade}</b>` +
             ` · ${SCORE.fmtDur(best.durMs)}</div>`;
     html += '<table class="sbTable"><thead><tr>' +
-            '<th>#</th><th>分数</th><th>评级</th><th>耗时</th><th>错命令</th><th>看提示</th><th>时间</th>' +
+            '<th>#</th><th>分数</th><th>评级</th><th>模式</th><th>耗时</th><th>错命令</th><th>看提示</th><th>时间</th>' +
             '</tr></thead><tbody>';
     list.forEach((r, i) => {
       const isBest = best && r.ts === best.ts;
       html += `<tr class="${isBest ? 'sbGold' : ''}">` +
         `<td>${i+1}</td><td class="sbSc">${r.score}</td><td>${r.grade}</td>` +
+        `<td>${r.mode === 'hard' ? '\u{1F525}' : '\u{1F7E2}'}</td>` +
         `<td>${SCORE.fmtDur(r.durMs)}</td><td>${r.wrongCmds}</td><td>${r.hintsUsed}</td>` +
         `<td class="sbDt">${SCORE.fmtDate(r.ts)}</td></tr>`;
     });
@@ -58247,7 +59500,11 @@ function openScoresBoard(){
    ========================================================= */
 function showWin(){
   const elapsed = performance.now() - G.t0;
-  const res = S.computeScore(elapsed);
+  const md = FLT.modeDef();
+  const res = S.computeScore(elapsed, {
+    modeMul: md.scoreMul,
+    faultCount: FLT.faultCount()
+  });
   const dur = S.fmtDuration(elapsed);
 
   $('winTime').innerHTML = `耗时 <b>${dur}</b>`;
@@ -58256,7 +59513,9 @@ function showWin(){
     <div class="grade">评级 ${res.grade} · ${res.rankWord}</div>
     <div class="det">
       错命令 ${G.wrongCmds} 次 · 顺序错误 ${G.orderSkips} 次 · 看提示 ${G.hintsUsed} 次
-      · 完成度 ${S.progressPct()}%
+      · 完成度 ${S.progressPct()}%<br>
+      难度 <b>${md.name}</b>${FLT.faultCount() ? ` · 故障 ${FLT.faultCount()} 次` : ''}
+      ${FLT.isHard() ? ` · Hard 系数 ×${md.scoreMul}` : ''}
     </div>`;
 
   // 未成功开启的部分
@@ -58293,7 +59552,8 @@ function showWin(){
     SCORE.addScore({
       score: res.score, grade: res.grade, rankWord: res.rankWord,
       durMs: elapsed, wrongCmds: G.wrongCmds, orderSkips: G.orderSkips,
-      hintsUsed: G.hintsUsed, pct: S.progressPct()
+      hintsUsed: G.hintsUsed, pct: S.progressPct(),
+      mode: md.id, faultCount: FLT.faultCount()
     });
     renderWinHistory();
   } catch (e) { console.error('[scores] 保存失败', e); }
@@ -58325,9 +59585,10 @@ function renderWinHistory(){
     `<span class="tm">耗时</span><span class="dt">时间</span></div>` + rows;
 }
 
+
 return { ThemeUI };
 
-})(S, T, SCR, M, C, C2, H, THEME, SCORE);
+})(S, T, SCR, M, C, C2, H, THEME, SCORE, FLT);
 
 </script>
 </body>

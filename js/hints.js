@@ -2,6 +2,8 @@
    hints.js — 每个阶段的 💡 提示（可翻开/翻页）
    每条尽量写清楚：做什么 → 具体命令 → 为什么/注意点
    ========================================================= */
+import * as FLT from './faults.js';
+
 export const HINTS = {
   0: [
     '<b>阶段 0 · PMIC 上电</b>：先<b>长按右下角的 ⏻ 电源键</b>（或点 3D 手机右侧的粉色实体电源键）。<br>PMIC / EC 会做几十毫秒的<b>消抖</b>，确认这是一次真正的开机。',
@@ -87,7 +89,15 @@ export const HINTS = {
 };
 
 export function getHints(phaseNum){
-  return HINTS[phaseNum] || HINTS[0];
+  const base = HINTS[phaseNum] || HINTS[0];
+  if (FLT.isHard()){
+    const tip = '<b>\uD83D\uDD25 Hard 模式</b>：每个阶段结束时都可能招中故障。' +
+      '<b>中招后</b>：用 <code>fault</code> 看详情，<br>' +
+      '用 <code>fix</code> 看修复命令，敲对它会自动继续被中断的阶段。<br>' +
+      '修不好（如 PMIC 烧）只能点「重来」。';
+    return [...base, tip];
+  }
+  return base;
 }
 
 /* 所有阶段提示的总索引，用于「上一条/下一条」跨阶段翻页 */

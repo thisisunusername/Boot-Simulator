@@ -11,6 +11,13 @@ import * as C2 from './commands2.js';
 import { getHints, allHintPages } from './hints.js';
 import * as TM from './theme.js';
 import * as SCORE from './scores.js';
+import * as FLT from './faults.js';
+
+
+/* =========================================================
+   main.js — 装配层：UI 绑定 / PMIC 拖拽 / 启动命令行 /
+             提示灯泡 / 电源键 / 通关面板
+   ========================================================= */
 const { execCommand, completionCandidates } = C2;
 const G = S.G;
 export const ThemeUI = TM;
@@ -41,11 +48,55 @@ function boot(){
     powerPanel: openPmic, grubEditor: openGrubEditor,
     win: showWin, openModal
   });
+
+  /* ---- 主界面：先选难度，再开局 ---- */
+  try { bindStartScreen(); } catch (e) { console.error('[startScreen]', e); }
+
   S.resetGame();
   SCR.setScreenMode('off');
   drawScreenOff();
   refreshAll();
+  /* printIntro() 推迟到玩家选完模式后（见 startGame） */
+}
+
+/* =========================================================
+   主界面：模式选择（Normal / Hard）
+   ========================================================= */
+let _gameStarted = false;
+function bindStartScreen(){
+  const rs = $('startScreen');
+  if (!rs){ startGame('normal'); return; }
+  rs.querySelectorAll('.ss-mode').forEach(btn => {
+    btn.addEventListener('click', () => startGame(btn.dataset.mode || 'normal'));
+  });
+  const th = $('ssTheme');
+  if (th) th.addEventListener('click', () => {
+    try { TM.themeOpenPanel(); } catch (e) {}
+  });
+}
+
+/* 选择模式 → 收掉主界面 → 正式开局 */
+function startGame(mode){
+  if (_gameStarted) return;
+  _gameStarted = true;
+
+  FLT.setMode(mode);
+  FLT.resetFaults();
+
+  const rs = $('startScreen');
+  if (rs){ rs.classList.add('ss-hide'); setTimeout(() => rs.remove(), 220); }
+
   printIntro();
+  if (FLT.isHard()){
+    T.print('', 'dim');
+    T.print('🔥 <b>Hard 模式</b>：设备随时可能出故障（PMIC 烧毁 / 缺轨 / AVB 校验失败 / ' +
+            '/data 解密失败 / zygote 崩溃 / bootloop …）', 'err');
+    T.print('   中招后按提示修复，修不好的话只能点「重新开始」。', 'dim');
+    toast('🔥 Hard 模式已开始', 'bad');
+  } else {
+    toast('🟢 Normal 模式已开始', 'good');
+  }
+  refreshAll();
 }
 
 /* 3D 挂了也给用户一个明确提示（并且不影响命令行走完流程） */
@@ -299,6 +350,10 @@ let pwrTimer = null;
 let pwrBusy = false;
 function onPowerKey(){
   if (pwrBusy) return;                      // pointerdown + click 双触发去重
+  if (!_gameStarted){                        // 主界面还没选模式
+    toast('先在上方选一个难度', 'bad');
+    return;
+  }
   if (G.phase >= 0) {
     toast('已开机，无需重复按电源键', '');
     return;
@@ -783,6 +838,7 @@ function onInputKey(e){
     if (!v) return;
     T.setInput('');
     T.hideCompletion();
+    if (!_gameStarted){ toast('先选一个难度模式', 'bad'); return; }
     execCommand(v);
     return;
   }
@@ -819,8 +875,40 @@ function refreshAll(){
   updatePowerLights();
   // 阶段变化时自动弹出提示
   checkHintAutoPop();
+  // 故障提示条
+  renderFaultBar();
 }
 
+/* =========================================================
+   故障提示条（#faultBar）
+   ========================================================= */
+let _fbBound = false;
+function renderFaultBar(){
+  const bar = $('faultBar');
+  if (!bar) return;
+  // 绑定「重来」按钮（只绑一次）
+  if (!_fbBound){
+    _fbBound = true;
+    const again = $('fbAgain');
+    if (again) again.addEventListener('click', () => { location.reload(); });
+  }
+  const f = FLT.activeFault();
+  if (!f){
+    bar.classList.add('hidden');
+    return;
+  }
+  bar.classList.remove('hidden');
+  const t = $('fbTitle'), d = $('fbDetail'), fx = $('fbFix');
+  if (t) t.textContent = '⚠ 故障：' + f.title;
+  if (d) d.textContent = f.detail || '';
+  if (fx){
+    if (f.fix){
+      fx.innerHTML = '修复：<code>' + f.fix + '</code> • ' + (f.fixTip || '');
+    } else {
+      fx.innerHTML = '<b style="color:var(--m3-error)">无法修复</b> • ' + (f.fixTip || '只能点「重来」重新开机');
+    }
+  }
+}
 function updatePowerLights(){
   try {
     for (const p of S.POWER_PARTS){
@@ -1001,12 +1089,13 @@ function openScoresBoard(){
     html += `<div class="sbBest">最高分 <b>${best.score}</b> · 评级 <b>${best.grade}</b>` +
             ` · ${SCORE.fmtDur(best.durMs)}</div>`;
     html += '<table class="sbTable"><thead><tr>' +
-            '<th>#</th><th>分数</th><th>评级</th><th>耗时</th><th>错命令</th><th>看提示</th><th>时间</th>' +
+            '<th>#</th><th>分数</th><th>评级</th><th>模式</th><th>耗时</th><th>错命令</th><th>看提示</th><th>时间</th>' +
             '</tr></thead><tbody>';
     list.forEach((r, i) => {
       const isBest = best && r.ts === best.ts;
       html += `<tr class="${isBest ? 'sbGold' : ''}">` +
         `<td>${i+1}</td><td class="sbSc">${r.score}</td><td>${r.grade}</td>` +
+        `<td>${r.mode === 'hard' ? '\u{1F525}' : '\u{1F7E2}'}</td>` +
         `<td>${SCORE.fmtDur(r.durMs)}</td><td>${r.wrongCmds}</td><td>${r.hintsUsed}</td>` +
         `<td class="sbDt">${SCORE.fmtDate(r.ts)}</td></tr>`;
     });
@@ -1030,7 +1119,11 @@ function openScoresBoard(){
    ========================================================= */
 function showWin(){
   const elapsed = performance.now() - G.t0;
-  const res = S.computeScore(elapsed);
+  const md = FLT.modeDef();
+  const res = S.computeScore(elapsed, {
+    modeMul: md.scoreMul,
+    faultCount: FLT.faultCount()
+  });
   const dur = S.fmtDuration(elapsed);
 
   $('winTime').innerHTML = `耗时 <b>${dur}</b>`;
@@ -1039,7 +1132,9 @@ function showWin(){
     <div class="grade">评级 ${res.grade} · ${res.rankWord}</div>
     <div class="det">
       错命令 ${G.wrongCmds} 次 · 顺序错误 ${G.orderSkips} 次 · 看提示 ${G.hintsUsed} 次
-      · 完成度 ${S.progressPct()}%
+      · 完成度 ${S.progressPct()}%<br>
+      难度 <b>${md.name}</b>${FLT.faultCount() ? ` · 故障 ${FLT.faultCount()} 次` : ''}
+      ${FLT.isHard() ? ` · Hard 系数 ×${md.scoreMul}` : ''}
     </div>`;
 
   // 未成功开启的部分
@@ -1076,7 +1171,8 @@ function showWin(){
     SCORE.addScore({
       score: res.score, grade: res.grade, rankWord: res.rankWord,
       durMs: elapsed, wrongCmds: G.wrongCmds, orderSkips: G.orderSkips,
-      hintsUsed: G.hintsUsed, pct: S.progressPct()
+      hintsUsed: G.hintsUsed, pct: S.progressPct(),
+      mode: md.id, faultCount: FLT.faultCount()
     });
     renderWinHistory();
   } catch (e) { console.error('[scores] 保存失败', e); }

@@ -687,3 +687,185 @@ html[data-theme="material"] .tpFoot button:hover{
 
 /* 严格对齐：让 CSS 变量 --panel-h 与右侧布局高度保持一致 */
 html[data-theme='material'] .tpBody{ height:calc(var(--panel-h) - var(--tp-height-hints) - var(--pt-height-foot) - 3em); }
+/* =========================================================
+   12. 主界面（模式选择）—— Material 3
+   ---------------------------------------------------------
+   · 盖在整个 #app 上，选择完模式后 .ss-hide 掉
+   · 走同一套 --m3-* 令牌（种子色变化时跟着变）
+   · Filled / Tonal / Outlined 卡片的观感：大圆角 + 状态层
+   ========================================================= */
+#startScreen{
+  position:fixed; inset:0; z-index:90;
+  display:flex; align-items:center; justify-content:center;
+  padding:24px 18px;
+  background:
+    radial-gradient(ellipse 120% 90% at 50% 0%,
+      var(--m3-surface-4) 0%, var(--m3-surface-2) 42%, var(--m3-surface) 78%);
+  overflow-y:auto;
+}
+#startScreen.ss-hide{ display:none; }
+
+.ss-inner{
+  width:100%; max-width:520px;
+  display:flex; flex-direction:column; align-items:center;
+  text-align:center;
+}
+
+/* 主图标：圆形 tonal 容器 */
+.ss-logo{
+  width:96px; height:96px; border-radius:28px;
+  display:flex; align-items:center; justify-content:center;
+  font-size:46px; line-height:1;
+  background:var(--m3-primary-container);
+  color:var(--m3-on-primary-container);
+  box-shadow:0 4px 14px rgba(0,0,0,.5);
+  margin-bottom:18px;
+}
+.ss-title{
+  margin:0; font-size:28px; font-weight:700; letter-spacing:.4px;
+  color:var(--m3-on-surface);
+}
+.ss-sub{
+  margin:8px 0 26px; font-size:13px;
+  color:var(--m3-on-surface-var);
+}
+
+/* ---- 模式卡片 ---- */
+.ss-modes{
+  width:100%; display:flex; flex-direction:column; gap:14px;
+}
+.ss-mode{
+  width:100%; display:flex; align-items:flex-start; gap:14px;
+  padding:18px 16px;
+  text-align:left; cursor:pointer;
+  background:var(--m3-surface-2);
+  border:1px solid var(--m3-outline-var);
+  border-radius:26px;
+  color:var(--m3-on-surface);
+  transition:background .16s ease, border-color .16s ease, transform .12s ease;
+  -webkit-tap-highlight-color:transparent;
+}
+.ss-mode:hover{
+  background:var(--m3-surface-3);
+  border-color:var(--m3-primary);
+  transform:translateY(-1px);
+}
+.ss-mode:active{ transform:scale(.99); }
+
+/* Hard：轻微警告色 */
+.ss-mode.hard{ border-color:var(--m3-error-container); }
+.ss-mode.hard:hover{
+  background:var(--m3-surface-3);
+  border-color:var(--m3-error);
+}
+
+.ss-ico{
+  flex:0 0 auto; width:46px; height:46px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  font-size:22px;
+  background:var(--m3-surface-4);
+}
+.ss-mode.hard .ss-ico{ background:var(--m3-error-container); }
+
+.ss-txt{ flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:2px; }
+.ss-txt b{ font-size:18px; font-weight:600; letter-spacing:.2px; }
+.ss-txt em{
+  font-style:normal; font-size:12px; font-weight:500;
+  color:var(--m3-primary);
+}
+.ss-mode.hard .ss-txt em{ color:var(--m3-error); }
+.ss-txt small{
+  margin-top:5px; font-size:11.5px; line-height:1.6;
+  color:var(--m3-on-surface-var);
+}
+
+.ss-chev{
+  flex:0 0 auto; align-self:center;
+  font-size:22px; color:var(--m3-outline);
+}
+
+/* ---- 底部 ---- */
+.ss-foot{
+  margin-top:24px; width:100%;
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+}
+.ss-ghost{
+  background:transparent; border:1px solid var(--m3-outline);
+  color:var(--m3-primary);
+  border-radius:999px; padding:9px 18px;
+  font-size:12.5px; font-weight:500; cursor:pointer;
+  transition:background .16s ease, border-color .16s ease;
+}
+.ss-ghost:hover{ background:rgba(168,199,250,.10); border-color:var(--m3-primary); }
+.ss-ver{ font-size:11px; color:var(--m3-on-surface-var); opacity:.85; }
+
+@media (max-width:680px){
+  .ss-title{ font-size:22px; }
+  .ss-sub{ font-size:12px; margin-bottom:18px; }
+  .ss-mode{ padding:14px 13px; border-radius:22px; gap:11px; }
+  .ss-ico{ width:40px; height:40px; font-size:19px; }
+  .ss-txt b{ font-size:16px; }
+  .ss-txt small{ font-size:10.5px; }
+}
+
+/* =========================================================
+   13. 故障提示条（M3 Snackbar / Error Banner 风格）
+   ========================================================= */
+#faultBar{
+  position:absolute; left:50%; bottom:96px; transform:translateX(-50%);
+  z-index:34; width:min(680px, calc(100% - 32px));
+  display:flex; align-items:flex-start; gap:12px;
+  padding:14px 16px;
+  background:var(--m3-error-container);
+  border:1px solid var(--m3-error);
+  border-radius:22px;
+  box-shadow:0 10px 30px rgba(0,0,0,.6);
+  animation:fbIn .22s cubic-bezier(.2,0,0,1);
+}
+@keyframes fbIn{
+  from{ opacity:0; transform:translateX(-50%) translateY(12px) scale(.97); }
+  to  { opacity:1; transform:translateX(-50%) translateY(0) scale(1); }
+}
+#faultBar .fb-ico{
+  flex:0 0 auto; width:34px; height:34px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  background:var(--m3-error); color:var(--m3-on-error);
+  font-size:19px; font-weight:700;
+}
+#faultBar .fb-body{ flex:1 1 auto; min-width:0; }
+#faultBar .fb-title{
+  font-size:14.5px; font-weight:600; color:var(--m3-on-error-container);
+  margin-bottom:3px;
+}
+#faultBar .fb-detail{
+  font-size:12px; line-height:1.6;
+  color:var(--m3-on-error-container); opacity:.92;
+}
+#faultBar .fb-fix{
+  margin-top:7px; font-size:11.5px; line-height:1.6;
+  color:var(--m3-on-error-container);
+}
+#faultBar .fb-fix code{
+  font-family:"JetBrains Mono",ui-monospace,monospace;
+  font-size:11.5px; padding:1px 7px; border-radius:6px;
+  background:rgba(0,0,0,.28); color:#fff; font-weight:600;
+}
+#faultBar .fb-fix .fb-tip{ opacity:.85; }
+#faultBar .fb-again{
+  flex:0 0 auto; align-self:center;
+  background:var(--m3-error); color:var(--m3-on-error);
+  border:none; border-radius:999px;
+  padding:9px 18px; font-size:12.5px; font-weight:600;
+  cursor:pointer; white-space:nowrap;
+  transition:filter .15s ease;
+}
+#faultBar .fb-again:hover{ filter:brightness(1.1); }
+
+@media (max-width:680px){
+  #faultBar{ bottom:76px; padding:11px 13px; gap:9px; border-radius:18px; }
+  #faultBar .fb-ico{ width:28px; height:28px; font-size:16px; }
+  #faultBar .fb-title{ font-size:13px; }
+  #faultBar .fb-detail{ font-size:11px; }
+  #faultBar .fb-fix{ font-size:10.5px; }
+  #faultBar .fb-again{ padding:7px 14px; font-size:11.5px; }
+}

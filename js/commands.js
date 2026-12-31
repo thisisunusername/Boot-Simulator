@@ -5,8 +5,43 @@
 import * as S from './state.js';
 import * as T from './terminal.js';
 import * as SCR from './screen.js';
+import * as FLT from './faults.js';
 
 export const G = S.G;
+
+/* =========================================================
+   故障系统挂钩
+   ---------------------------------------------------------
+   pickFaultCtx()    —— 由 main.js 注入 { log, alarm, refresh }
+   faultCtx()        —— 本地把 terminal 的 print 直接接上
+   ========================================================= */
+export function faultCtx(alarm){
+  return {
+    log: (msg, cls) => T.print(msg, cls || 'err'),
+    alarm: alarm || (() => {})
+  };
+}
+
+/* 阶段「完成、要往后走」时掷一次骰子。
+   中招返回 true（调用方就不要 setPhase 了）。 */
+export function faultCheck(phase, alarm){
+  return FLT.rollOnPhaseDone(phase, faultCtx(alarm));
+}
+
+/* 屏幕失败态：故障触发时直接把屏幕切过去 */
+export function forceScreen(kind){
+  SCR.setScreenMode(kind);
+}
+
+/* 故障挡住时的统一提示 */
+function faultBlocked(){
+  const f = FLT.activeFault();
+  if (!f) return false;
+  T.print(`✗ 设备卡在故障状态：${f.title}`, 'err');
+  if (f.fix) T.print(`  修复：<code>${f.fix}</code>　（提示：${f.fixTip}）`, 'info');
+  else       T.print('  ' + (f.fixTip || '这个故障只能「重来」。'), 'info');
+  return true;
+}
 
 /* 回调（由 main.js 注入） */
 export const cb = {
@@ -18,7 +53,8 @@ export function setCallbacks(c){ Object.assign(cb, c); }
 /* =========================================================
    阶段推进 / 辅助
    ========================================================= */
-export function setPhase(n, opts={}){
+/* 真正推进阶段（不掷骰子） */
+function _nextPhase(n, opts={}){
   if (n === G.phase) return;
   G.phase = n;
   const p = S.PHASES[n] || S.PHASES[S.PHASES.length-1];
@@ -28,6 +64,45 @@ export function setPhase(n, opts={}){
   cb.refresh();
   if (opts.silent !== true) T.print('');
 }
+
+/* 对外：setPhase(n)
+   —— 从阶段 n-1「往后走」的时候，先掷一次故障骰子。
+   中招就停在这里（故障屏 + 挡住所有命令），修好了才能继续。 */
+export function setPhase(n, opts={}){
+  if (n === G.phase) return;
+  /* 往前推进时才有故障可触发（回退不算） */
+  if (n > G.phase && G.phase >= 0){
+    const hit = faultCheck(G.phase, () => cb.refresh && cb.refresh());
+    if (hit){
+      /* 记住本来要去哪一阶段：故障修好后自动补上这一步 */
+      _pendingPhase = { n, opts };
+      T.print('');
+      T.print('❗ 设备故障：本次开机被中断', 'err');
+      T.print(`   阶段 ${(S.PHASES[G.phase] || {}).name || G.phase} 完成时触发 — ` +
+               `${(FLT.activeFault() || {}).title || ''}`, 'err');
+      T.print('   按提示修复后才能继续；修不好的话只能「重来」。', 'dim');
+      cb.goPhase(G.phase);
+      cb.refresh();
+      return;
+    }
+  }
+  _pendingPhase = null;
+  _nextPhase(n, opts);
+}
+
+/* 已经中招的「下一阶段」 */
+let _pendingPhase = null;
+
+/* 故障修好之后调用：把刚才中断掉的阶段推进补上 */
+export function resumePendingPhase(){
+  if (!_pendingPhase) return false;
+  const { n, opts } = _pendingPhase;
+  _pendingPhase = null;
+  _nextPhase(n, opts);
+  return true;
+}
+
+export function hasPendingPhase(){ return !!_pendingPhase; }
 
 export function screenForPhase(n){
   switch(n){
@@ -73,6 +148,22 @@ export function powerRail(partId){
   }
   const part = S.POWER_PARTS.find(p => p.id === partId);
   if (!part) return false;
+
+  /* 故障状态：只有「缺轨」能被这条命令修好（补上缺的那条轨） */
+  if (FLT.activeFault()){
+    const f = FLT.activeFault();
+    if (f.id === 'rail_missing' && partId === 'ram'){
+      G.powered.ram = true;
+      FLT.clearActive();
+      T.print('PMIC: 使能 VDD_DRAM (1.10 V) → DRAM ✔', 'ok');
+      T.print('✔ 已补上缺失的电源轨 — 故障排除', 'ok');
+      cb.refresh();
+      return true;
+    }
+    faultBlocked();
+    return false;
+  }
+
   if (G.powered[partId]){ T.print(`${part.rail} 已供电。`, 'warn'); return false; }
   // 顺序约束：先核心电压 VDD_CORE 再 IO/外设
   const CORE = ['soc','ram'];
@@ -132,6 +223,60 @@ def('links', () => {
     T.print(`  ${on?'●':'○'} ${s.at.padEnd(16)} ← ${s.link}  (${s.desc})`, on?'ok':'dim');
   }
 }, '查看需要创建的软链接', 4);
+
+/* =========================================================
+   故障系统命令（任何阶段都能用）
+   ========================================================= */
+def('fault', () => {
+  const f = FLT.activeFault();
+  if (!f){
+    T.print(`当前没有故障。难度：${FLT.isHard() ? 'Hard（每个阶段都可能中招）' : 'Normal（不会出故障）'}`, 'info');
+    if (FLT.F.history.length){
+      T.print('本局已触发过的故障：', 'info');
+      for (const h of FLT.F.history) T.print(`  · ${h.title}`, 'dim');
+    }
+    return;
+  }
+  T.print('╔═ 当前故障 ═══════════════════════════', 'err');
+  T.print(`║ ${f.title}`, 'err');
+  T.print(`║ ${f.detail}`, 'info');
+  T.print(`║ 阶段：${(S.PHASES[f.phase] || {}).name || f.phase}`, 'dim');
+  if (f.fix) T.print(`║ 修复命令：<code>${f.fix}</code>`, 'ok');
+  else       T.print('║ 无法用软件修复 —— 只能「重来」', 'err');
+  T.print(`║ 💡 ${f.fixTip}`, 'warn');
+  T.print('╚══════════════════════════════════════', 'err');
+}, '查看当前故障 / 故障历史', -1);
+
+def('fix', () => {
+  const f = FLT.activeFault();
+  if (!f){ T.print('现在没有故障需要修。', 'info'); return; }
+  if (!f.fix){
+    T.print(`✗ 「${f.title}」是物理损坏，软件修不了 —— 请点「重来」。`, 'err');
+    return;
+  }
+  T.print(`→ 用这条命令修：<code>${f.fix}</code>`, 'ok');
+  T.print(`  ${f.fixTip}`, 'dim');
+}, '提示当前故障怎么修', -1);
+
+/* 调试：主动注入一个故障（开发 / 演示用） */
+def('fault_inject', (args) => {
+  const id = args[0];
+  if (!id){
+    T.print('用法：fault_inject <故障id>　可选：' + FLT.FAULTS.map(f => f.id).join(', '), 'err');
+    return;
+  }
+  const f = FLT.faultById(id);
+  if (!f){ T.print(`✗ 没有这个故障：${id}`, 'err'); return; }
+  if (FLT.F.active){ T.print('✗ 已经有未修复的故障了', 'err'); return; }
+  FLT.fire(f, faultCtx(() => cb.refresh && cb.refresh()));
+  T.print(`⚡ 已注入故障：${f.title}`, 'err');
+  cb.refresh();
+}, '（调试）主动注入一个指定故障', -1);
+
+def('mode', () => {
+  T.print(`当前难度：${FLT.isHard() ? 'Hard' : 'Normal'}（${FLT.modeDef().desc}）`, 'info');
+  T.print('难度在主界面选择；游戏中不能切换。', 'dim');
+}, '查看当前难度模式', -1);
 
 /* =========================================================
    阶段 0：PMIC 上电

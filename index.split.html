@@ -10,6 +10,41 @@
 <body>
 <div id="app">
 
+  <!-- ================= 主界面：模式选择（Material 3） ================= -->
+  <div id="startScreen">
+    <div class="ss-inner">
+      <div class="ss-logo">🤖</div>
+      <h1 class="ss-title">Android Boot Simulator</h1>
+      <p class="ss-sub">手动开机模拟器 · 从 PMIC 上电到进入桌面</p>
+
+      <div class="ss-modes" id="modeCards">
+        <button class="ss-mode" data-mode="normal">
+          <span class="ss-ico">🟢</span>
+          <span class="ss-txt">
+            <b>Normal</b>
+            <em>普通模式</em>
+            <small>不会触发任何故障，跟着流程一步步把手机点亮。</small>
+          </span>
+          <span class="ss-chev">›</span>
+        </button>
+        <button class="ss-mode hard" data-mode="hard">
+          <span class="ss-ico">🔥</span>
+          <span class="ss-txt">
+            <b>Hard</b>
+            <em>困难模式</em>
+            <small>每个阶段都可能出故障：PMIC 烧毁、缺轨、AVB 校验失败、/data 解密失败、zygote 崩溃、bootloop……</small>
+          </span>
+          <span class="ss-chev">›</span>
+        </button>
+      </div>
+
+      <div class="ss-foot">
+        <button id="ssTheme" class="ss-ghost">🎨 主题</button>
+        <span class="ss-ver">v1.1 · Material 3</span>
+      </div>
+    </div>
+  </div>
+
   <!-- ================= 3D 手机视角区 ================= -->
   <div id="stage">
     <canvas id="cv"></canvas>
@@ -126,6 +161,17 @@
         <div id="pkGrid"></div>
       </div>
     </div>
+  </div>
+
+  <!-- ================= 故障提示条 ================= -->
+  <div id="faultBar" class="hidden">
+    <div class="fb-ico">⚠</div>
+    <div class="fb-body">
+      <div class="fb-title" id="fbTitle">故障</div>
+      <div class="fb-detail" id="fbDetail"></div>
+      <div class="fb-fix" id="fbFix"></div>
+    </div>
+    <button id="fbAgain" class="fb-again">重来</button>
   </div>
 
   <!-- ================= 电源键硬件按钮 ================= -->

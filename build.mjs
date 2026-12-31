@@ -22,6 +22,7 @@ const JS_ORDER = [
   ['terminal.js',   'T',   './terminal.js'],
   ['model.js',      'M',   './model.js'],
   ['screen.js',     'SCR', './screen.js'],
+  ['faults.js',     'FLT',  './faults.js'],   // 故障系统（Hard 模式）
   ['hints.js',      'H',   './hints.js'],
   ['theme.js',      'THEME','./theme.js'],   // ✅ 新增，放 commands 前
   ['scores.js',     'SCORE','./scores.js'],  // 成绩存档（Cookie）
@@ -88,6 +89,7 @@ function wrapModule(file, ns){
   '../lib/three.module.js': 'THREE',
   './theme.js': 'THEME',        // ✅ 新增
   './scores.js': 'SCORE',
+  './faults.js': 'FLT',
 };
 
   /* 需要作为 IIFE 参数的命名空间（star import 用它的别名） */

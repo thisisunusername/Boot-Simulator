@@ -59,6 +59,8 @@ export function addScore(rec){
     orderSkips: rec.orderSkips | 0,
     hintsUsed: rec.hintsUsed | 0,
     pct: Math.round(rec.pct || 100),
+    mode: rec.mode === 'hard' ? 'hard' : 'normal',
+    faultCount: rec.faultCount | 0,
     ts: Date.now()
   });
   saveScores(list);

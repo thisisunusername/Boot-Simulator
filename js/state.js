@@ -295,7 +295,8 @@ export function progressPct(){
 }
 
 /* ---------------- 评分 ---------------- */
-export function computeScore(elapsedMs){
+export function computeScore(elapsedMs, opt){
+  opt = opt || {};
   const sec = elapsedMs/1000;
   const pct = progressPct();
   let score = 100;
@@ -311,6 +312,16 @@ export function computeScore(elapsedMs){
   score -= Math.min(10, G.hintsUsed * 1);
   // 进度缺口
   score -= (100-pct) * 0.4;
+
+  /* ---- 难度模式 / 故障的影响 ----
+     modeMul   —— 评分系数（Hard 给一点奖励）
+     faultCount —— 本局触发过的故障数，每个扣 4 分（最多扣 20）
+     faultFix   —— 修好了故障也算学习，不额外加成 */
+  if (opt.modeMul && opt.modeMul !== 1){
+    score = score * opt.modeMul;
+  }
+  if (opt.faultCount) score -= Math.min(20, opt.faultCount * 4);
+
   score = Math.max(0, Math.round(score));
 
   let grade = 'D';

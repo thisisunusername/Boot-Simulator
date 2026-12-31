@@ -5,7 +5,8 @@
 import * as S from './state.js';
 import * as T from './terminal.js';
 import * as SCR from './screen.js';
-import { CMDS, G, cb, setPhase, needPhase } from './commands.js';
+import { CMDS, G, cb, setPhase, needPhase, resumePendingPhase } from './commands.js';
+import * as FLT from './faults.js';
 
 function def(name, fn, desc, phase){
   CMDS[name] = { fn, desc: desc||'', phase: phase ?? -1 };
@@ -380,6 +381,20 @@ export function gc_startWinCountdown(){
   }, 2000);
 }
 
+/* 判断这次输入是不是这条故障的「修复命令」
+   —— 比对命令名 + 参数（避免 power_on soc 也算修好缺轨） */
+function fixMatches(f, name, args){
+  if (!f || !f.fix) return false;
+  const fp = f.fix.split(/\s+/);
+  if (fp[0] !== name) return false;
+  if (fp.length <= 1) return true;           // 命令本身没有参数
+  /* 有参数时要求前几个参数一致（如 power_on ram / mount system /system） */
+  for (let i = 1; i < fp.length; i++){
+    if ((args[i-1] || '') !== fp[i]) return false;
+  }
+  return true;
+}
+
 /* =========================================================
    命令分发
    ========================================================= */
@@ -394,6 +409,23 @@ export function execCommand(raw){
   // 特殊：power 相关
   if (name === 'power' && args[0] === 'on'){ return execCommand('power_on ' + args[1]); }
 
+  /* ---------- 故障拦截 ----------
+     设备卡在故障状态时：
+       · 允许「修复命令」和查看类命令通过
+       · 其它一切命令都被挡住，并告诉玩家怎么修 */
+  if (FLT.activeFault()){
+    const f = FLT.activeFault();
+    const isFix = fixMatches(f, name, args);
+    const isReadOnly = ['fault','fix','help','mode','fault_inject','ls','parts','links','services'].includes(name);
+    if (!isFix && !isReadOnly){
+      T.print(`✗ 设备故障中（${f.title}）—— 这条命令没用，先把故障修好`, 'err');
+      if (f.fix) T.print(`  修复命令：<code>${f.fix}</code>（${f.fixTip}）`, 'info');
+      else       T.print('  ' + (f.fixTip || '只能「重来」'), 'info');
+      cb.refresh();
+      return;
+    }
+  }
+
   const cmd = CMDS[name];
   if (!cmd){
     G.wrongCmds++;
@@ -407,11 +439,20 @@ export function execCommand(raw){
     cb.refresh();
     return;
   }
+  const beforeFault = FLT.activeFault();
   try {
     cmd.fn(args);
   } catch(e){
     T.print('✗ 命令执行出错：' + e.message, 'err');
     console.error(e);
+  }
+  /* 修复成功了？—— 命令执行前有故障、执行后没了 */
+  if (beforeFault && !FLT.activeFault()){
+    T.print(`✔ 故障已排除：${beforeFault.title}`, 'ok');
+    T.print('→ 继续往下走', 'dim');
+    if (cb.toast) cb.toast('✔ 故障已修复', 'good');
+    /* 把刚才被故障顶掉的那一步补上（例如 bootrom_jump 被拦在阶段1） */
+    setTimeout(() => { resumePendingPhase(); cb.refresh(); }, 400);
   }
   cb.refresh();
 }
