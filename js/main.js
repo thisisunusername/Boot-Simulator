@@ -9,9 +9,11 @@ import { initThree, setViewFace, setPowerLight, pulsePowerButton, pickScreenPixe
 import { setCallbacks, powerRail, setPhase, allPowered, CMDS } from './commands.js';
 import * as C2 from './commands2.js';
 import { getHints, allHintPages } from './hints.js';
+import * as TM from './theme.js';
 
 const { execCommand, completionCandidates } = C2;
 const G = S.G;
+export const ThemeUI = TM;
 const $ = id => document.getElementById(id);
 
 /* =========================================================
@@ -24,6 +26,10 @@ let _booted = false;
 function boot(){
   if (_booted) return;
   _booted = true;
+
+  // 主题：先读存档并应用（默认 Material 3）
+  try { TM.themeLoad(); TM.themeApply(); TM.themeBind(); }
+  catch (e) { console.error('[theme] 初始化失败', e); }
 
   // 先绑 UI：即使 3D 初始化失败，按钮也要能点
   bindUI();
@@ -82,6 +88,8 @@ function frame(){
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+
+window.ThemeUI = ThemeUI;
 
 function bootAnimProgress(){
   // 阶段 4-7 之间，按内部子进度粗略换算

@@ -9,21 +9,24 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
+
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
 /* ---------------- 1. 读入源文件 ---------------- */
-const html = read('index.html');
+const html = read('index.split.html');
 const css  = read('css/style.css');
+const themeCss = read('css/theme.css');   // ✅ 新增
 
 const JS_ORDER = [
   ['state.js',      'S',   './state.js'],
   ['terminal.js',   'T',   './terminal.js'],
-  ['model.js',      'M',   './model.js'],      // 需要 THREE + POWER_PARTS
-  ['screen.js',     'SCR', './screen.js'],     // 需要 model 的 drawScreen/screenSize
+  ['model.js',      'M',   './model.js'],
+  ['screen.js',     'SCR', './screen.js'],
   ['hints.js',      'H',   './hints.js'],
-  ['commands.js',   'C',   './commands.js'],   // 需要 S,T,SCR
-  ['commands2.js',  'C2',  './commands2.js'],  // 需要 S,T,SCR,C
-  ['main.js',       'MAIN','./main.js'],       // 入口
+  ['theme.js',      'THEME','./theme.js'],   // ✅ 新增，放 commands 前
+  ['commands.js',   'C',   './commands.js'],
+  ['commands2.js',  'C2',  './commands2.js'],
+  ['main.js',       'MAIN','./main.js'],
 ];
 
 /* ---------------- 2. three.js -> const THREE = (function(){...})() ---------------- */
@@ -74,15 +77,16 @@ function wrapModule(file, ns){
      目标：`import * as S from './state.js'` → 通过 IIFE 参数传进来，
            `import { a, b as c } from './x.js'` → IIFE 内解构。 */
   const fromMap = {
-    './state.js': 'S',
-    './terminal.js': 'T',
-    './screen.js': 'SCR',
-    './commands.js': 'C',
-    './commands2.js': 'C2',
-    './hints.js': 'H',
-    './model.js': 'M',
-    '../lib/three.module.js': 'THREE',
-  };
+  './state.js': 'S',
+  './terminal.js': 'T',
+  './screen.js': 'SCR',
+  './commands.js': 'C',
+  './commands2.js': 'C2',
+  './hints.js': 'H',
+  './model.js': 'M',
+  '../lib/three.module.js': 'THREE',
+  './theme.js': 'THEME',        // ✅ 新增
+};
 
   /* 需要作为 IIFE 参数的命名空间（star import 用它的别名） */
   const params = [];       // 形参名
@@ -139,10 +143,11 @@ const appJs = parts.join('\n');
      three.js 源码里有大量 `$'`、`$&` 这种片段，会被吃掉。 */
 let out = html;
 
-// 5.1 内联 CSS
-out = out.replace(/<link\s+rel="stylesheet"\s+href="css\/style\.css"\s*>/i, () =>
-  `<style>\n${css}\n</style>`);
-
+// 5.1 内联 CSS：删掉所有 stylesheet link，统一插一个 <style>
+out = out.replace(/<link[^>]*rel=["']stylesheet["'][^>]*>/gi, '');
+out = out.replace(/<\/head>/i, () =>
+  `<style>\n${css}\n${themeCss}\n</style>\n</head>`);
+  
 // 5.2 把 <script type="module" src="js/main.js"></script> 换成内联大 script
 out = out.replace(/<script\s+type="module"\s+src="js\/main\.js"\s*><\/script>/i, () =>
   `<script type="module">\n${appJs}\n</script>`);
@@ -160,12 +165,13 @@ console.log(`  · three.js r160 内联`);
 console.log(`  · css + ${JS_ORDER.length} 个 js 全部内联`);
 console.log(`  · 可直接 file:// 双击打开（无需 HTTP 服务）`);
 
-/* ---------------- 7. 简单自检 ---------------- */
+/* ---------------- 7. 自检 ---------------- */
 const checks = [
   ['<link rel="stylesheet"', '残留外链 CSS'],
   ['src="js/main.js"', '残留外链 JS'],
   ['import * as ', '残留 import * as'],
   ['export ' , '残留 export '],
+  ['css/theme.css', '残留 theme.css 外链'],   // ✅ 新增
 ];
 let bad = 0;
 for (const [needle, label] of checks){

@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Android Boot Simulator — 手动开机全流程</title>
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/theme.css">
 </head>
 <body>
 <div id="app">
@@ -49,6 +50,9 @@
   </aside>
 
   <!-- ================= 右侧：提示灯泡 ================= -->
+  <div id="themeDock">
+    <button id="themeBtn" title="主题设置">🎨</button>
+  </div>
   <div id="hintDock">
     <button id="hintBulb" title="翻开提示">
       <span class="bulbIcon">💡</span>
@@ -66,6 +70,30 @@
       <button id="hintPrev">上一条</button>
       <span id="hintIdx">1/1</span>
       <button id="hintNext">下一条</button>
+    </div>
+  </div>
+
+  <!-- ================= 主题面板 ================= -->
+  <div id="themePanel" class="hidden">
+    <div class="tpHead">
+      <span>主题 · <b id="themeNowName">Material 3</b></span>
+      <button id="themeClose">✕</button>
+    </div>
+    <div class="tpBody">
+      <div class="tpLabel">风格</div>
+      <div id="themeStyles">
+        <button class="tsty on" data-ts="material">Material 3</button>
+        <button class="tsty" data-ts="classic">原版</button>
+      </div>
+      <div class="tpNow">
+        <div id="themePreview"></div>
+        <span id="themeColorHex"></span>
+      </div>
+      <div class="tpLabel">种子色（整套配色由它派生）</div>
+      <div id="themeGrid"></div>
+    </div>
+    <div class="tpFoot">
+      <button id="themeReset">恢复默认</button>
     </div>
   </div>
 

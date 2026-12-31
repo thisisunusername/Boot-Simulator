@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Android Boot Simulator — 手动开机全流程</title>
+<title>[单文件] Android Boot Simulator — 手动开机全流程</title>
+
+
 <style>
 /* =========================================================
    Android Boot Simulator — 样式
@@ -297,6 +299,695 @@ html,body{margin:0;height:100%;overflow:hidden;background:#070b10;color:#dfe9f5;
   #pwrKey{width:52px;height:52px;font-size:21px}
 }
 
+/* =========================================================
+   主题系统：Material Design 3（默认） / 原版（classic）
+   参考：/root/efsrepo/full/f_theme.js + /root/efsrepo/FPS/index.html
+
+   实现方式：全部走 CSS 变量。
+     <html data-theme="material"> 时，下面的 :root 兜底值生效；
+     运行时 theme.js 会用种子色把 --m3-* 覆盖成派生出来的颜色。
+   原版（data-theme="classic"）不启用这里的任何规则，
+   原来的深蓝皮肤完全照旧。
+   ========================================================= */
+
+/* ---------- M3 变量兜底（种子色 #5b8def ≈ 蓝色 108 号） ---------- */
+:root{
+  --m3-primary:#a8c7fa;              --m3-on-primary:#06305f;
+  --m3-primary-container:#1d4f8c;    --m3-on-primary-container:#d6e6ff;
+  --m3-secondary:#bcc8dc;            --m3-on-secondary:#1b2738;
+  --m3-secondary-container:#2f3a4d;  --m3-on-secondary-container:#d6e6ff;
+  --m3-tertiary:#f0b8d0;             --m3-on-tertiary:#4a2036;
+  --m3-surface:#0b1017;              --m3-surface-1:#0f1620;
+  --m3-surface-2:#131b26;            --m3-surface-3:#18212e;
+  --m3-surface-4:#1e2836;
+  --m3-on-surface:#e6ebf4;           --m3-on-surface-var:#a3aebf;
+  --m3-outline:#717b8c;              --m3-outline-var:#3b4553;
+  --m3-error:#f2b8b5;                --m3-on-error:#601410;
+  --m3-error-container:#8c1d18;      --m3-on-error-container:#ffdad6;
+  --m3-success:#8ed9a4;              --m3-on-success:#0d3320;
+  --m3-seed:#5b8def;
+  --m3-r-xl:28px; --m3-r-l:20px; --m3-r-m:16px; --m3-r-s:12px; --m3-r-xs:8px;
+}
+
+/* =========================================================
+   1. 全局底色 / 字体
+   ========================================================= */
+html[data-theme="material"] body{
+  background:var(--m3-surface);
+  color:var(--m3-on-surface);
+  font-family:Roboto,"Noto Sans SC","Noto Sans CJK SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  font-size:14px; line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+html[data-theme="material"] #stage{
+  background:
+    radial-gradient(ellipse 120% 90% at 50% 30%,
+      var(--m3-surface-3) 0%,
+      var(--m3-surface-1) 42%,
+      var(--m3-surface) 76%);
+}
+
+/* =========================================================
+   2. 左侧面板
+   ========================================================= */
+html[data-theme="material"] #left{
+  background:var(--m3-surface-1);
+  border-right:none;
+  box-shadow:1px 0 0 0 var(--m3-outline-var);
+}
+html[data-theme="material"] #hdr{
+  padding:12px 14px 10px;
+  border-bottom:none;
+  box-shadow:0 1px 0 0 var(--m3-outline-var);
+}
+html[data-theme="material"] .hTitle{
+  font-size:17px; font-weight:600; letter-spacing:1.5px;
+  background:none; -webkit-background-clip:initial; background-clip:initial;
+  color:var(--m3-on-surface);
+}
+html[data-theme="material"] .hSub{
+  font-size:11px; color:var(--m3-on-surface-var); letter-spacing:.8px; margin-top:2px;
+}
+html[data-theme="material"] .hStat{
+  font-size:12px; color:var(--m3-on-surface-var); margin-top:10px;
+}
+html[data-theme="material"] #phaseLabel{ color:var(--m3-primary); font-weight:600; }
+html[data-theme="material"] #clock{
+  color:var(--m3-on-surface-var);
+  font-family:Roboto,"Noto Sans SC",ui-monospace,monospace;
+  font-variant-numeric:tabular-nums;
+}
+html[data-theme="material"] #progBar{
+  height:5px; border-radius:999px; margin-top:9px;
+  background:var(--m3-surface-4); overflow:hidden;
+}
+html[data-theme="material"] #progFill{
+  border-radius:999px; background:var(--m3-primary);
+  transition:width .35s cubic-bezier(.2,0,0,1);
+}
+
+/* =========================================================
+   3. 终端
+   ========================================================= */
+html[data-theme="material"] #termWrap{ background:var(--m3-surface); }
+html[data-theme="material"] #termOut{
+  font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,"Noto Sans Mono",monospace;
+  font-size:12px; line-height:1.65; color:var(--m3-on-surface-var);
+  padding:10px 14px;
+}
+html[data-theme="material"] #termOut::-webkit-scrollbar-thumb{
+  background:var(--m3-outline-var); border-radius:999px;
+}
+html[data-theme="material"] .ln.cmd{ color:var(--m3-primary); }
+html[data-theme="material"] .ln.ok{ color:var(--m3-success); }
+html[data-theme="material"] .ln.err{ color:var(--m3-error); }
+html[data-theme="material"] .ln.warn{ color:var(--m3-tertiary); }
+html[data-theme="material"] .ln.dim{ color:var(--m3-on-surface-var); opacity:.62; }
+html[data-theme="material"] .ln.info{ color:var(--m3-on-surface); }
+html[data-theme="material"] .ln.head{ color:var(--m3-primary); font-weight:600; }
+
+html[data-theme="material"] #termIn{
+  background:var(--m3-surface-2);
+  border-top:none;
+  box-shadow:0 -1px 0 0 var(--m3-outline-var);
+  padding:8px 14px; gap:8px;
+}
+html[data-theme="material"] #termPrompt{
+  font-family:"JetBrains Mono",ui-monospace,monospace;
+  font-size:12px; color:var(--m3-primary);
+}
+html[data-theme="material"] #cmdInput{
+  font-family:"JetBrains Mono",ui-monospace,monospace;
+  font-size:12px; color:var(--m3-on-surface);
+  caret-color:var(--m3-primary); padding:4px 0;
+}
+html[data-theme="material"] #cmdInput::placeholder{
+  color:var(--m3-on-surface-var); opacity:.7;
+}
+
+/* 底部工具按钮：M3 Outlined / Tonal */
+html[data-theme="material"] #miniTools{
+  background:var(--m3-surface-1);
+  border-top:none; box-shadow:0 -1px 0 0 var(--m3-outline-var);
+  padding:10px 12px; gap:8px;
+}
+html[data-theme="material"] .tbtn{
+  background:transparent;
+  border:1px solid var(--m3-outline);
+  color:var(--m3-primary);
+  border-radius:999px;
+  padding:8px 14px; font-size:12px; font-weight:500; letter-spacing:.3px;
+  transition:background .16s ease,border-color .16s ease,color .16s ease;
+}
+html[data-theme="material"] .tbtn:hover{
+  background:rgba(168,199,250,.10); border-color:var(--m3-primary); color:var(--m3-primary);
+}
+html[data-theme="material"] .tbtn:active{ background:rgba(168,199,250,.18); }
+html[data-theme="material"] .tbtn.danger{ color:var(--m3-error); border-color:var(--m3-error); }
+html[data-theme="material"] .tbtn.danger:hover{
+  background:rgba(242,184,181,.12); border-color:var(--m3-error);
+}
+
+/* 视角切换：M3 Segmented Button */
+html[data-theme="material"] #viewBar{
+  gap:0; border-radius:999px; overflow:hidden;
+  box-shadow:0 1px 0 0 var(--m3-outline-var),0 4px 12px rgba(0,0,0,.35);
+}
+html[data-theme="material"] .vbtn{
+  background:var(--m3-surface-2);
+  border:none; border-right:1px solid var(--m3-outline-var);
+  color:var(--m3-on-surface-var);
+  border-radius:0; padding:7px 14px; font-size:12px; font-weight:500;
+}
+html[data-theme="material"] .vbtn:last-child{ border-right:none; }
+html[data-theme="material"] .vbtn:hover{ background:var(--m3-surface-3); color:var(--m3-on-surface); }
+html[data-theme="material"] .vbtn.on{
+  background:var(--m3-secondary-container);
+  color:var(--m3-on-secondary-container);
+  border-color:var(--m3-outline-var);
+}
+
+/* =========================================================
+   4. 提示灯泡 + 提示面板
+   ========================================================= */
+html[data-theme="material"] #hintBulb{
+  width:52px; height:52px;
+  background:var(--m3-primary-container);
+  border:none;
+  box-shadow:0 2px 8px rgba(0,0,0,.45);
+}
+html[data-theme="material"] #hintBulb:hover{
+  transform:scale(1.06); box-shadow:0 4px 16px rgba(0,0,0,.55);
+}
+html[data-theme="material"] #hintBulb.pulse{
+  animation:m3BulbPulse 2.4s cubic-bezier(.2,0,0,1) infinite;
+}
+@keyframes m3BulbPulse{
+  0%,100%{ box-shadow:0 0 0 0 rgba(168,199,250,.45), 0 2px 8px rgba(0,0,0,.45); }
+  50%    { box-shadow:0 0 0 10px rgba(168,199,250,0), 0 2px 8px rgba(0,0,0,.45); }
+}
+html[data-theme="material"] .bulbBadge{
+  background:var(--m3-error); color:var(--m3-on-error);
+  border:1.5px solid var(--m3-surface); font-weight:600;
+}
+html[data-theme="material"] .bulbIcon{ filter:none; }
+
+html[data-theme="material"] #hintPanel{
+  background:var(--m3-surface-2);
+  border:none; border-radius:var(--m3-r-xl);
+  box-shadow:0 8px 28px rgba(0,0,0,.6),0 2px 6px rgba(0,0,0,.4);
+}
+html[data-theme="material"] .hpHead{
+  background:transparent; border-bottom:none;
+  padding:14px 18px 8px; font-size:13px;
+  color:var(--m3-on-surface-var); font-weight:500;
+}
+html[data-theme="material"] .hpHead b{ color:var(--m3-on-surface); font-weight:600; }
+html[data-theme="material"] #hintClose{
+  color:var(--m3-on-surface-var); font-size:16px;
+  width:30px; height:30px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+}
+html[data-theme="material"] #hintClose:hover{
+  background:rgba(230,235,244,.08); color:var(--m3-on-surface);
+}
+html[data-theme="material"] #hintBody{
+  padding:4px 18px 14px; font-size:13px; line-height:1.72;
+  color:var(--m3-on-surface);
+}
+html[data-theme="material"] #hintBody::-webkit-scrollbar-thumb{
+  background:var(--m3-outline-var); border-radius:999px;
+}
+html[data-theme="material"] #hintBody b{ color:var(--m3-primary); font-weight:600; }
+html[data-theme="material"] #hintBody code{
+  font-family:"JetBrains Mono",ui-monospace,monospace; font-size:11.5px;
+  background:var(--m3-surface-4); border:1px solid var(--m3-outline-var);
+  border-radius:6px; padding:1px 6px; color:var(--m3-primary);
+}
+html[data-theme="material"] #hintBody .hl{ color:var(--m3-success); font-weight:600; }
+html[data-theme="material"] #hintBody .hl2{ color:var(--m3-tertiary); font-weight:600; }
+html[data-theme="material"] #hintProgress{
+  padding:10px 18px; font-size:11.5px; line-height:1.65;
+  color:var(--m3-on-surface-var);
+  border-top:none; box-shadow:0 -1px 0 0 var(--m3-outline-var);
+  background:var(--m3-surface-3);
+}
+html[data-theme="material"] #hintProgress b{ color:var(--m3-primary); }
+html[data-theme="material"] #hintProgress .pgood{ color:var(--m3-success); }
+html[data-theme="material"] #hintProgress .pbad{ color:var(--m3-error); }
+html[data-theme="material"] #hintProgress .plist{ color:var(--m3-on-surface-var); }
+html[data-theme="material"] #hintProgress .pcnt{
+  font-family:"JetBrains Mono",ui-monospace,monospace; color:var(--m3-primary);
+}
+html[data-theme="material"] .hpFoot{
+  padding:8px 14px; gap:8px; border-top:none;
+  box-shadow:0 -1px 0 0 var(--m3-outline-var);
+  background:var(--m3-surface-2);
+}
+html[data-theme="material"] .hpFoot button{
+  background:transparent; border:none;
+  color:var(--m3-primary);
+  border-radius:999px; padding:6px 14px; font-size:12px; font-weight:500;
+}
+html[data-theme="material"] .hpFoot button:hover{ background:rgba(168,199,250,.10); }
+html[data-theme="material"] #hintIdx{ color:var(--m3-on-surface-var); }
+
+/* =========================================================
+   5. PMIC 供电面板
+   ========================================================= */
+html[data-theme="material"] #pmicPanel{
+  background:var(--m3-surface-2);
+  border:none; border-radius:var(--m3-r-xl);
+  box-shadow:0 8px 28px rgba(0,0,0,.6),0 2px 6px rgba(0,0,0,.4);
+}
+html[data-theme="material"] .ppHead{
+  background:transparent; border-bottom:none;
+  padding:14px 18px 8px; font-size:13px;
+  color:var(--m3-on-surface-var); font-weight:500;
+}
+html[data-theme="material"] .ppHead b{ color:var(--m3-on-surface); font-weight:600; }
+html[data-theme="material"] #ppClose{ color:var(--m3-on-surface-var); font-size:14px; }
+html[data-theme="material"] #ppClose:hover{ color:var(--m3-on-surface); }
+html[data-theme="material"] #ppBody{ padding:4px 14px 14px; }
+html[data-theme="material"] .rail{
+  background:var(--m3-surface-3);
+  border:none; border-radius:var(--m3-r-m);
+  padding:10px 12px; gap:10px;
+}
+html[data-theme="material"] .rail:hover{ background:var(--m3-surface-4); }
+html[data-theme="material"] .rail.sel{
+  background:var(--m3-primary-container);
+  box-shadow:0 0 0 1px var(--m3-primary);
+}
+html[data-theme="material"] .rail.done{ opacity:.55; background:var(--m3-surface-2); }
+html[data-theme="material"] .rail .dot{ background:var(--m3-outline); width:9px; height:9px; }
+html[data-theme="material"] .rail.done .dot{
+  background:var(--m3-success); box-shadow:0 0 6px var(--m3-success);
+}
+html[data-theme="material"] .rail .nm{
+  color:var(--m3-on-surface);
+  font-family:"JetBrains Mono",ui-monospace,monospace; font-weight:500;
+}
+html[data-theme="material"] .rail .vv{ color:var(--m3-primary); }
+html[data-theme="material"] .rail .tg{ color:var(--m3-on-surface-var); }
+html[data-theme="material"] #ppNote{ color:var(--m3-on-surface-var); opacity:.85; }
+html[data-theme="material"] #ppNote b{ color:var(--m3-primary); }
+html[data-theme="material"] #ppPicker{ border-top:none; box-shadow:0 -1px 0 0 var(--m3-outline-var); }
+html[data-theme="material"] .pkHead{ color:var(--m3-on-surface-var); }
+html[data-theme="material"] .pkHead b{ color:var(--m3-primary); }
+html[data-theme="material"] #pkCancel{
+  background:transparent; border:1px solid var(--m3-outline);
+  color:var(--m3-primary); border-radius:999px; padding:4px 12px;
+}
+html[data-theme="material"] #pkCancel:hover{
+  background:rgba(168,199,250,.10); border-color:var(--m3-primary); color:var(--m3-primary);
+}
+html[data-theme="material"] .pkItem{
+  background:var(--m3-surface-3); border:none; border-radius:var(--m3-r-s);
+  padding:9px 10px; gap:8px; font-size:11.5px; color:var(--m3-on-surface);
+}
+html[data-theme="material"] .pkItem:hover{ background:var(--m3-primary-container); }
+html[data-theme="material"] .pkItem.ok{
+  opacity:.55; color:var(--m3-success); background:var(--m3-surface-2);
+}
+html[data-theme="material"] .pkItem .pkDot{ background:var(--m3-outline); width:8px; height:8px; }
+html[data-theme="material"] .pkItem.ok .pkDot{
+  background:var(--m3-success); box-shadow:0 0 6px var(--m3-success);
+}
+html[data-theme="material"] .pkItem .pkR{ color:var(--m3-primary); }
+html[data-theme="material"] .pkItem.no{ opacity:.4; }
+
+html[data-theme="material"] .dropSlot{
+  border:1.5px dashed var(--m3-primary);
+  border-radius:999px;
+  background:var(--m3-primary-container);
+  color:var(--m3-on-primary-container);
+  font-size:10.5px; font-weight:500;
+  box-shadow:0 2px 8px rgba(0,0,0,.4);
+}
+html[data-theme="material"] .dropSlot.hover{
+  background:var(--m3-primary); color:var(--m3-on-primary);
+  border-style:solid; transform:scale(1.08);
+}
+html[data-theme="material"] .dropSlot.done{
+  border-color:var(--m3-outline-var); background:var(--m3-surface-3);
+  color:var(--m3-on-surface-var); opacity:.55;
+}
+
+/* =========================================================
+   6. 电源键（M3 FAB）
+   ========================================================= */
+html[data-theme="material"] #pwrKey{
+  width:68px; height:68px;
+  background:var(--m3-error-container);
+  border:none; border-radius:50%;
+  color:var(--m3-on-error-container); font-size:28px;
+  box-shadow:0 4px 14px rgba(0,0,0,.5);
+}
+html[data-theme="material"] #pwrKey:hover{
+  transform:translateX(-50%) scale(1.05);
+  box-shadow:0 6px 20px rgba(0,0,0,.6);
+}
+html[data-theme="material"] #pwrKey:active{ transform:translateX(-50%) scale(.98); }
+html[data-theme="material"] #pwrKey.armed{
+  background:var(--m3-primary); color:var(--m3-on-primary);
+  border:none;
+  animation:m3FabPulse 2.4s cubic-bezier(.2,0,0,1) infinite;
+}
+@keyframes m3FabPulse{
+  0%,100%{ box-shadow:0 0 0 0 rgba(168,199,250,.5), 0 4px 14px rgba(0,0,0,.5); }
+  50%    { box-shadow:0 0 0 14px rgba(168,199,250,0), 0 4px 14px rgba(0,0,0,.5); }
+}
+html[data-theme="material"] #pwrKey:disabled{
+  opacity:.32; box-shadow:none; animation:none;
+}
+
+/* =========================================================
+   7. 补全浮层
+   ========================================================= */
+html[data-theme="material"] #completion{
+  background:var(--m3-surface-3);
+  border:none; border-radius:var(--m3-r-m);
+  padding:6px 0;
+  box-shadow:0 8px 24px rgba(0,0,0,.6),0 2px 6px rgba(0,0,0,.4);
+  font-family:"JetBrains Mono",ui-monospace,monospace;
+}
+html[data-theme="material"] .cpItem{ color:var(--m3-on-surface); padding:5px 16px; font-size:12px; }
+html[data-theme="material"] .cpItem.sel{
+  background:var(--m3-primary-container); color:var(--m3-on-primary-container);
+}
+
+/* =========================================================
+   8. 弹层（M3 Dialog）
+   ========================================================= */
+html[data-theme="material"] #modal{ background:rgba(0,0,0,.55); }
+html[data-theme="material"] #modalBox{
+  background:var(--m3-surface-2);
+  border:none; border-radius:var(--m3-r-xl);
+  box-shadow:0 12px 40px rgba(0,0,0,.6),0 4px 12px rgba(0,0,0,.4);
+}
+html[data-theme="material"] #modalHead{
+  padding:16px 20px 8px; border-bottom:none;
+  font-size:16px; font-weight:600; color:var(--m3-on-surface);
+}
+html[data-theme="material"] #modalClose{
+  color:var(--m3-on-surface-var); font-size:16px;
+  width:32px; height:32px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+}
+html[data-theme="material"] #modalClose:hover{
+  background:rgba(230,235,244,.08); color:var(--m3-on-surface);
+}
+html[data-theme="material"] #modalBody{
+  padding:0 20px 18px; font-size:13px; line-height:1.7;
+  color:var(--m3-on-surface-var);
+}
+html[data-theme="material"] #modalBody::-webkit-scrollbar-thumb{
+  background:var(--m3-outline-var); border-radius:999px;
+}
+html[data-theme="material"] #modalBody code{
+  background:var(--m3-surface-4); border:1px solid var(--m3-outline-var);
+  color:var(--m3-primary); border-radius:6px;
+}
+html[data-theme="material"] #modalBody .k{ color:var(--m3-primary); }
+html[data-theme="material"] #modalBody .row{ border-bottom:1px dashed var(--m3-outline-var); }
+
+/* 弹层里的 inline style 按钮 / 输入框（命令列表、启动日志、启动命令行）
+   都是 JS 里写死的内联样式，这里用 !important 拉回 M3 令牌 */
+html[data-theme="material"] #modalBody button{
+  background:transparent !important;
+  border:1px solid var(--m3-outline) !important;
+  color:var(--m3-primary) !important;
+  border-radius:999px !important;
+  padding:7px 16px !important;
+  font-size:12.5px !important;
+  font-weight:500 !important;
+  transition:background .16s ease,border-color .16s ease;
+}
+html[data-theme="material"] #modalBody button:hover{
+  background:rgba(168,199,250,.10) !important;
+  border-color:var(--m3-primary) !important;
+}
+html[data-theme="material"] #modalBody input{
+  background:var(--m3-surface-3) !important;
+  border:1px solid var(--m3-outline-var) !important;
+  border-radius:var(--m3-r-s) !important;
+  color:var(--m3-on-surface) !important;
+  font-family:"JetBrains Mono",ui-monospace,monospace !important;
+  font-size:12px !important;
+  padding:8px 10px !important;
+}
+
+/* =========================================================
+   9. Toast（M3 Snackbar）
+   ========================================================= */
+html[data-theme="material"] #toast{
+  background:var(--m3-surface-4);
+  border:none; border-radius:var(--m3-r-xs);
+  color:var(--m3-on-surface);
+  padding:12px 18px; font-size:13px;
+  box-shadow:0 4px 16px rgba(0,0,0,.5);
+}
+html[data-theme="material"] #toast.bad{
+  background:var(--m3-error-container); color:var(--m3-on-error-container);
+}
+html[data-theme="material"] #toast.good{
+  background:var(--m3-primary-container); color:var(--m3-on-primary-container);
+}
+
+/* =========================================================
+   10. 通关面板
+   ========================================================= */
+html[data-theme="material"] #winPanel{ background:rgba(0,0,0,.6); }
+html[data-theme="material"] #winBox{
+  background:var(--m3-surface-2);
+  border:none; border-radius:var(--m3-r-xl);
+  padding:24px 22px 18px;
+  box-shadow:0 16px 48px rgba(0,0,0,.7),0 4px 12px rgba(0,0,0,.4);
+}
+html[data-theme="material"] #winTitle{
+  font-size:22px; font-weight:600; letter-spacing:.5px;
+  color:var(--m3-primary); text-shadow:none;
+}
+html[data-theme="material"] #winTime{ color:var(--m3-on-surface-var); }
+html[data-theme="material"] #winTime b{
+  color:var(--m3-on-surface);
+  font-family:"JetBrains Mono",ui-monospace,monospace;
+  font-variant-numeric:tabular-nums;
+}
+html[data-theme="material"] #winScore{
+  background:var(--m3-surface-3);
+  border:none; border-radius:var(--m3-r-l);
+  padding:16px;
+}
+html[data-theme="material"] #winScore .big{
+  font-size:34px; color:var(--m3-primary);
+  font-family:"JetBrains Mono",ui-monospace,monospace;
+}
+html[data-theme="material"] #winScore .grade{ color:var(--m3-on-surface); letter-spacing:2px; }
+html[data-theme="material"] #winScore .det{ color:var(--m3-on-surface-var); }
+html[data-theme="material"] #winIssues{ color:var(--m3-on-surface-var); }
+html[data-theme="material"] #winIssues .hd{ color:var(--m3-on-surface); }
+html[data-theme="material"] #winIssues .it{ color:var(--m3-error); }
+html[data-theme="material"] #winIssues .it.ok{ color:var(--m3-success); }
+html[data-theme="material"] #winBtns{ gap:10px; }
+html[data-theme="material"] #winBtns button{
+  padding:11px; border-radius:999px;
+  font-size:13px; font-weight:500;
+  background:transparent;
+  border:1px solid var(--m3-outline);
+  color:var(--m3-primary);
+}
+html[data-theme="material"] #winBtns button:hover{
+  background:rgba(168,199,250,.10); border-color:var(--m3-primary); color:var(--m3-primary);
+}
+html[data-theme="material"] #winAgain{
+  background:var(--m3-primary) !important;
+  border-color:var(--m3-primary) !important;
+  color:var(--m3-on-primary) !important;
+  font-weight:600 !important;
+}
+html[data-theme="material"] #winAgain:hover{ filter:brightness(1.08); }
+
+/* =========================================================
+   11. 主题面板
+   ========================================================= */
+#themeDock{position:absolute;right:68px;top:12px;z-index:20}
+#themeBtn{
+  width:46px; height:46px; border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#2a3a4c,#101a26);
+  border:1px solid rgba(90,150,220,.45); color:#9fc8ee;
+  display:flex; align-items:center; justify-content:center;
+  font-size:20px; cursor:pointer;
+  box-shadow:0 2px 8px rgba(0,0,0,.45);
+  transition:transform .16s ease,box-shadow .2s ease;
+}
+#themeBtn:hover{ transform:scale(1.06); box-shadow:0 4px 16px rgba(0,0,0,.55); }
+html[data-theme="material"] #themeBtn{
+  width:52px; height:52px;
+  background:var(--m3-secondary-container);
+  border:none; color:var(--m3-on-secondary-container);
+  box-shadow:0 2px 8px rgba(0,0,0,.45);
+}
+
+#themePanel{
+  position:absolute; right:14px; top:64px;
+  width:318px; max-width:calc(100vw - 30px); max-height:78vh;
+  display:flex; flex-direction:column; z-index:26;
+  background:#0a1119;
+  border:1px solid rgba(90,150,220,.4);
+  border-radius:12px; overflow:hidden;
+  box-shadow:0 12px 40px rgba(0,0,0,.7);
+  transform-origin:100% 0;
+  animation:hpIn .18s ease-out;
+}
+html[data-theme="material"] #themePanel{
+  background:var(--m3-surface-2);
+  border:none; border-radius:var(--m3-r-xl);
+  box-shadow:0 8px 28px rgba(0,0,0,.6),0 2px 6px rgba(0,0,0,.4);
+}
+.tpHead{
+  display:flex; justify-content:space-between; align-items:center;
+  padding:9px 11px; font-size:11.5px; color:#8fd0ff;
+  border-bottom:1px solid rgba(90,150,220,.25); flex:0 0 auto;
+}
+.tpHead b{ color:#fff; }
+html[data-theme="material"] .tpHead{
+  padding:14px 18px 8px; font-size:13px; font-weight:500;
+  color:var(--m3-on-surface-var); border-bottom:none;
+}
+html[data-theme="material"] .tpHead b{ color:var(--m3-on-surface); font-weight:600; }
+#themeClose{ background:none; border:none; color:#5a7a98; font-size:14px; cursor:pointer; }
+#themeClose:hover{ color:#d7ecff; }
+html[data-theme="material"] #themeClose{
+  color:var(--m3-on-surface-var); width:30px; height:30px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+}
+html[data-theme="material"] #themeClose:hover{
+  background:rgba(230,235,244,.08); color:var(--m3-on-surface);
+}
+.tpBody{ flex:1 1 auto; overflow-y:auto; padding:10px 11px 12px; scrollbar-width:thin; }
+.tpBody::-webkit-scrollbar{ width:6px }
+.tpBody::-webkit-scrollbar-thumb{ background:#2c4157; border-radius:3px }
+html[data-theme="material"] .tpBody{ padding:4px 18px 16px; }
+html[data-theme="material"] .tpBody::-webkit-scrollbar-thumb{
+  background:var(--m3-outline-var); border-radius:999px;
+}
+
+/* 风格胶囊：M3 Segmented Button */
+#themeStyles{ display:flex; gap:6px; }
+.tsty{
+  flex:1 1 0; padding:7px 4px; font-size:11.5px; cursor:pointer;
+  background:rgba(28,44,64,.85); border:1px solid rgba(90,150,220,.3);
+  color:#9fc8ee; border-radius:8px;
+  transition:background .16s,border-color .16s,color .16s;
+}
+.tsty:hover{ border-color:rgba(120,200,255,.65); color:#d7ecff; }
+.tsty.on{
+  background:rgba(40,110,190,.55); color:#e6f4ff; border-color:rgba(120,200,255,.8);
+  font-weight:600;
+}
+html[data-theme="material"] #themeStyles{ gap:0; border-radius:999px; overflow:hidden; }
+html[data-theme="material"] .tsty{
+  background:var(--m3-surface-3);
+  border:none; border-right:1px solid var(--m3-outline-var);
+  color:var(--m3-on-surface-var); border-radius:0;
+  padding:9px 6px; font-size:12px; font-weight:500;
+}
+html[data-theme="material"] .tsty:last-child{ border-right:none; }
+html[data-theme="material"] .tsty:hover{ background:var(--m3-surface-4); color:var(--m3-on-surface); }
+html[data-theme="material"] .tsty.on{
+  background:var(--m3-secondary-container);
+  color:var(--m3-on-secondary-container);
+  border-color:var(--m3-outline-var);
+}
+
+/* 预览条 + 当前名 */
+.tpNow{ display:flex; align-items:center; gap:8px; margin-top:10px; }
+#themePreview{
+  width:44px; height:44px; border-radius:10px; flex:0 0 auto;
+  border:1px solid rgba(120,160,220,.3);
+  background:#5b8def;
+}
+html[data-theme="material"] #themePreview{
+  border-radius:50%; border:none;
+  box-shadow:0 0 0 2px var(--m3-surface),0 0 0 4px var(--m3-outline-var);
+}
+#themeNowName{
+  font-size:11.5px; color:#8fd0ff;
+  font-family:ui-monospace,Menlo,Consolas,monospace;
+}
+html[data-theme="material"] #themeNowName{
+  color:var(--m3-on-surface); font-size:12.5px; font-weight:500;
+}
+.tpLabel{ font-size:10.5px; color:#5a7a98; margin:12px 0 6px; }
+html[data-theme="material"] .tpLabel{ color:var(--m3-on-surface-var); }
+
+/* 256 色板：16×16 */
+#themeGrid{
+  display:grid; grid-template-columns:repeat(16,1fr); gap:2px;
+  margin-top:8px;
+}
+html[data-theme="material"] #themeGrid{ gap:3px; margin-top:10px; }
+.tsw{
+  aspect-ratio:1/1; width:100%; padding:0; cursor:pointer;
+  border:1px solid transparent; border-radius:2px;
+  transition:transform .1s ease;
+}
+.tsw:hover{ transform:scale(1.25); z-index:1; }
+.tsw.sel{
+  box-shadow:0 0 0 1.5px #fff inset,0 0 0 1.5px #000;
+  border-radius:3px;
+}
+html[data-theme="material"] .tsw{ border-radius:50%; }
+html[data-theme="material"] .tsw.sel{
+  box-shadow:0 0 0 2px var(--m3-surface-2) inset,0 0 0 2px var(--m3-primary);
+  border-radius:50%;
+}
+
+/* 底部按钮 */
+.tpFoot{
+  display:flex; gap:8px; padding:8px 11px 10px; flex:0 0 auto;
+  border-top:1px solid rgba(90,150,220,.18);
+}
+.tpFoot button{
+  flex:1 1 0; padding:8px; font-size:11.5px; cursor:pointer;
+  background:rgba(30,50,75,.9); border:1px solid rgba(90,150,220,.4);
+  color:#b9d4ea; border-radius:8px;
+}
+.tpFoot button:hover{ background:rgba(50,90,140,.95); color:#fff; }
+html[data-theme="material"] .tpFoot{
+  padding:10px 18px 14px; border-top:none;
+  box-shadow:0 1px 0 0 var(--m3-outline-var) inset;
+}
+html[data-theme="material"] .tpFoot button{
+  background:transparent;
+  border:1px solid var(--m3-outline);
+  color:var(--m3-primary);
+  border-radius:999px; padding:10px; font-size:12.5px; font-weight:500;
+}
+html[data-theme="material"] .tpFoot button:hover{
+  background:rgba(168,199,250,.10); border-color:var(--m3-primary);
+}
+
+/* 小屏 */
+@media (max-width:680px){
+  #themeDock{ right:60px }
+  #themeBtn{ width:42px; height:42px; font-size:18px }
+  html[data-theme="material"] #themeBtn{ width:46px; height:46px }
+  #themePanel{ width:266px; right:8px; top:60px }
+  html[data-theme="material"] .tsty{ font-size:11px; padding:8px 2px }
+  html[data-theme="material"] .hTitle{ font-size:13.5px; letter-spacing:1.2px }
+  html[data-theme="material"] #termOut{ font-size:11px; padding:8px 10px }
+  html[data-theme="material"] #termIn{ padding:6px 10px }
+  html[data-theme="material"] #cmdInput,
+  html[data-theme="material"] #termPrompt{ font-size:11px }
+  html[data-theme="material"] .tbtn{ font-size:10.5px; padding:6px 8px }
+  html[data-theme="material"] #hintBulb{ width:46px; height:46px }
+}
+
+/* 严格对齐：让 CSS 变量 --panel-h 与右侧布局高度保持一致 */
+html[data-theme='material'] .tpBody{ height:calc(var(--panel-h) - var(--tp-height-hints) - var(--pt-height-foot) - 3em); }
 </style>
 </head>
 <body>
@@ -342,6 +1033,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#070b10;color:#dfe9f5;
   </aside>
 
   <!-- ================= 右侧：提示灯泡 ================= -->
+  <div id="themeDock">
+    <button id="themeBtn" title="主题设置">🎨</button>
+  </div>
   <div id="hintDock">
     <button id="hintBulb" title="翻开提示">
       <span class="bulbIcon">💡</span>
@@ -359,6 +1053,30 @@ html,body{margin:0;height:100%;overflow:hidden;background:#070b10;color:#dfe9f5;
       <button id="hintPrev">上一条</button>
       <span id="hintIdx">1/1</span>
       <button id="hintNext">下一条</button>
+    </div>
+  </div>
+
+  <!-- ================= 主题面板 ================= -->
+  <div id="themePanel" class="hidden">
+    <div class="tpHead">
+      <span>主题 · <b id="themeNowName">Material 3</b></span>
+      <button id="themeClose">✕</button>
+    </div>
+    <div class="tpBody">
+      <div class="tpLabel">风格</div>
+      <div id="themeStyles">
+        <button class="tsty on" data-ts="material">Material 3</button>
+        <button class="tsty" data-ts="classic">原版</button>
+      </div>
+      <div class="tpNow">
+        <div id="themePreview"></div>
+        <span id="themeColorHex"></span>
+      </div>
+      <div class="tpLabel">种子色（整套配色由它派生）</div>
+      <div id="themeGrid"></div>
+    </div>
+    <div class="tpFoot">
+      <button id="themeReset">恢复默认</button>
     </div>
   </div>
 
@@ -55042,6 +55760,333 @@ return { HINTS, getHints, allHintPages };
 
 })();
 
+/* ======== theme.js ======== */
+const THEME = (function(){
+
+/* 下一步：在 main.js 中绑定 window.themeAppTheme 与积分读数，在 theme.js 外部将高度与 ext 变量同步写入 doc */
+/* =========================================================
+   theme.js — Material You / Material Design 3 主题系统
+   参考 /root/efsrepo/full/f_theme.js（2D 版）与 FPS/index.html 的 M3 CSS
+
+   设计要点（对齐 Material 3 深色方案）：
+     · 整套颜色由「一个种子色」派生：主色 / 容器 / 中性表面 / 描边 …
+     · M3 深色表面（surface 系列），不是白底
+     · 大圆角 28px / 20px / 16px / 12px / 8px
+     · Filled Button（主要）、Tonal Button（次要）、Outlined Button（弱）
+     · 状态层用透明度叠加，而不是换颜色
+     · 字重 / 字号遵循 M3 type scale（Title / Label / Body）
+
+   主题：
+     'material' —— Material Design 3（默认）
+     'classic'  —— 原版深蓝（保留）
+   ========================================================= */
+
+const THEME_KEY = 'androidboot_theme_v1';
+
+/* 默认：material（用户要求「material3 设计加进去，并且为默认主题，原版保留」） */
+const THEME = { style: 'material', color: 108 };
+
+let _palette = null;
+
+/* ---------- 颜色工具 ---------- */
+function themeHexToRgb(hex){
+  let s = String(hex).replace('#', '');
+  if (s.length === 3) s = s[0]+s[0]+s[1]+s[1]+s[2]+s[2];
+  return [parseInt(s.substr(0,2),16), parseInt(s.substr(2,2),16), parseInt(s.substr(4,2),16)];
+}
+function themeRgbToHex(r, g, b){
+  const h = v => { v = Math.max(0, Math.min(255, Math.round(v))); return (v < 16 ? '0' : '') + v.toString(16); };
+  return '#' + h(r) + h(g) + h(b);
+}
+function themeHue(hex){
+  const c = themeHexToRgb(hex);
+  const r = c[0]/255, g = c[1]/255, b = c[2]/255;
+  const mx = Math.max(r,g,b), mn = Math.min(r,g,b), d = mx - mn;
+  if (d === 0) return 0;
+  let h;
+  if (mx === r) h = ((g - b) / d) % 6;
+  else if (mx === g) h = (b - r) / d + 2;
+  else h = (r - g) / d + 4;
+  h *= 60;
+  if (h < 0) h += 360;
+  return h;
+}
+function themeSat(hex){
+  const c = themeHexToRgb(hex);
+  const r = c[0]/255, g = c[1]/255, b = c[2]/255;
+  const mx = Math.max(r,g,b), mn = Math.min(r,g,b);
+  const l = (mx + mn) / 2;
+  if (mx === mn) return 0;
+  return (mx - mn) / (1 - Math.abs(2*l - 1));
+}
+/* HSL → HEX */
+function themeHsl(h, s, l){
+  h = ((h % 360) + 360) % 360;
+  s = Math.max(0, Math.min(1, s));
+  l = Math.max(0, Math.min(1, l));
+  const c = (1 - Math.abs(2*l - 1)) * s;
+  const x = c * (1 - Math.abs((h/60) % 2 - 1));
+  const m = l - c/2;
+  let r, g, b;
+  if (h < 60)       { r = c; g = x; b = 0; }
+  else if (h < 120) { r = x; g = c; b = 0; }
+  else if (h < 180) { r = 0; g = c; b = x; }
+  else if (h < 240) { r = 0; g = x; b = c; }
+  else if (h < 300) { r = x; g = 0; b = c; }
+  else              { r = c; g = 0; b = x; }
+  return themeRgbToHex((r+m)*255, (g+m)*255, (b+m)*255);
+}
+/* tone（0..100）→ 颜色，暗端收得比线性更快，接近 M3 实际观感 */
+function themeTone(hue, sat, tone, chromaScale){
+  let s = sat * (chromaScale == null ? 1 : chromaScale);
+  if (s < 0.06) s = 0.06;
+  let l = tone / 100;
+  if (l < 0.5) l = l * 0.86;
+  return themeHsl(hue, s, l);
+}
+
+/* ---------- 用种子色生成整套 M3 深色 tokens ---------- */
+function themeBuildTokens(hex){
+  const h = themeHue(hex);
+  const s = themeSat(hex);
+  const ns = Math.min(s, 0.16);          /* 表面色用极低饱和的同色相 */
+  const t = {};
+  t['--m3-primary']              = themeTone(h, s, 80, 1);
+  t['--m3-on-primary']           = themeTone(h, s, 20, 1.2);
+  t['--m3-primary-container']    = themeTone(h, s, 30, 1);
+  t['--m3-on-primary-container'] = themeTone(h, s, 90, 0.7);
+  t['--m3-secondary']            = themeTone(h, s*0.55, 80, 1);
+  t['--m3-on-secondary']         = themeTone(h, s*0.55, 20, 1);
+  t['--m3-secondary-container']  = themeTone(h, s*0.55, 30, 1);
+  t['--m3-on-secondary-container'] = themeTone(h, s*0.55, 90, 0.7);
+  t['--m3-tertiary']             = themeTone(h+60, s*0.8, 80, 1);
+  t['--m3-on-tertiary']          = themeTone(h+60, s*0.8, 20, 1);
+  t['--m3-surface']              = themeTone(h, ns, 6, 1);
+  t['--m3-surface-1']            = themeTone(h, ns, 10, 1);
+  t['--m3-surface-2']            = themeTone(h, ns, 14, 1);
+  t['--m3-surface-3']            = themeTone(h, ns, 18, 1);
+  t['--m3-surface-4']            = themeTone(h, ns, 22, 1);
+  t['--m3-on-surface']           = themeTone(h, ns, 92, 0.5);
+  t['--m3-on-surface-var']       = themeTone(h, ns, 70, 0.5);
+  t['--m3-outline']              = themeTone(h, ns, 45, 0.8);
+  t['--m3-outline-var']          = themeTone(h, ns, 28, 0.8);
+  t['--m3-error']                = '#f2b8b5';
+  t['--m3-on-error']             = '#601410';
+  t['--m3-error-container']      = '#8c1d18';
+  t['--m3-on-error-container']   = '#ffdad6';
+  t['--m3-success']              = themeTone(h+120, 0.45, 78, 1);
+  t['--m3-on-success']           = themeTone(h+120, 0.45, 18, 1);
+  t['--m3-seed']                 = hex;
+  return t;
+}
+
+/* ---------- 256 色板：16×16（色相绕一圈 × 明度分档） ---------- */
+function themePalette(){
+  if (_palette) return _palette;
+  const arr = [];
+  for (let row = 0; row < 16; row++){
+    for (let col = 0; col < 16; col++){
+      const hue = col * 22.5;
+      let sat, lig;
+      if (row === 0){ sat = 0; lig = col / 15; }                 /* 纯灰阶 黑→白 */
+      else if (row === 1){ sat = 0; lig = 0.10 + (col/15) * 0.55; } /* 暗部灰阶 */
+      else {
+        sat = Math.min(1, 0.30 + (row - 2) / 13 * 0.65);
+        lig = 0.78 - (row - 2) / 13 * 0.52;
+      }
+      arr.push({ hex: themeHsl(hue, sat, lig), hue, row, col });
+    }
+  }
+  _palette = arr;
+  return arr;
+}
+/* 当前选中色的十六进制 */
+function themeColorHex(){
+  const p = themePalette();
+  let i = THEME.color;
+  if (isNaN(i) || i < 0 || i >= p.length) i = 108;
+  return p[i].hex;
+}
+
+/* ---------- 读写 ---------- */
+function themeLoad(){
+  let raw = null;
+  try { raw = localStorage.getItem(THEME_KEY); } catch (e) {}
+  if (!raw) raw = readCookie(THEME_KEY);
+  if (raw){
+    try {
+      const o = JSON.parse(raw);
+      if (o){
+        if (o.style === 'material' || o.style === 'classic') THEME.style = o.style;
+        const c = parseInt(o.color, 10);
+        if (!isNaN(c) && c >= 0 && c < 256) THEME.color = c;
+      }
+    } catch (e) {}
+  }
+  return THEME;
+}
+function themeSave(){
+  const raw = JSON.stringify({ style: THEME.style, color: THEME.color });
+  try { localStorage.setItem(THEME_KEY, raw); } catch (e) {}
+  writeCookie(THEME_KEY, raw, 3650);
+}
+/* cookie 兜底：localStorage 在 file:// 或隐私模式下可能不可用 */
+function readCookie(name){
+  try {
+    const m = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'));
+    return m ? decodeURIComponent(m[1]) : null;
+  } catch (e) { return null; }
+}
+function writeCookie(name, val, days){
+  try {
+    const d = new Date(Date.now() + (days || 365) * 86400000).toUTCString();
+    document.cookie = name + '=' + encodeURIComponent(val) + '; expires=' + d + '; path=/';
+  } catch (e) {}
+}
+
+/* ---------- 作用到 DOM ---------- */
+function themeApply(){
+  if (typeof document === 'undefined') return;
+  const root = document.documentElement;
+  const body = document.body;
+  const mat = (THEME.style === 'material');
+
+  /* data-theme 挂在 <html> 上：CSS 里用 html[data-theme="material"] 选择器 */
+  if (root && root.setAttribute){
+    root.setAttribute('data-theme', THEME.style);
+  }
+  if (body && body.classList){
+    body.classList.toggle('theme-material', mat);
+    body.classList.toggle('theme-classic', !mat);
+  }
+
+  /* 注入 M3 变量 */
+  const hex = themeColorHex();
+  const tok = themeBuildTokens(hex);
+  const target = (root && root.style) ? root.style : null;
+  if (target && target.setProperty){
+    for (const k in tok) target.setProperty(k, tok[k]);
+  }
+  /* 地址栏 / 系统 UI 配色跟着走（仅 material 有意义） */
+  try {
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', mat ? tok['--m3-surface'] : '#070b10');
+  } catch (e) {}
+  /* 3D 背景也跟着主题换（stage 容器是 CSS 渐变，这里交给 CSS 变量） */
+  try { themeSyncUI(); } catch (e) {}
+}
+
+/* ---------- 面板 / 网格 ---------- */
+function themeStyleName(){
+  return THEME.style === 'material' ? 'Material 3' : '原版';
+}
+function themeSetStyle(s){
+  THEME.style = (s === 'material') ? 'material' : 'classic';
+  themeSave();
+  themeApply();
+}
+function themeSetColor(i){
+  i = parseInt(i, 10);
+  if (isNaN(i) || i < 0 || i >= 256) return;
+  THEME.color = i;
+  themeSave();
+  themeApply();
+}
+function themeReset(){
+  THEME.style = 'material';
+  THEME.color = 108;
+  themeSave();
+  themeApply();
+}
+function themeOpenPanel(){
+  const p = document.getElementById('themePanel');
+  if (p) p.classList.remove('hidden');
+  themeRenderGrid();
+  themeSyncUI();
+}
+function themeClosePanel(){
+  const p = document.getElementById('themePanel');
+  if (p) p.classList.add('hidden');
+}
+function themeRenderGrid(){
+  const g = document.getElementById('themeGrid');
+  if (!g) return;
+  const pal = themePalette();
+  let html = '';
+  for (let i = 0; i < pal.length; i++){
+    html += '<button class="tsw' + (i === THEME.color ? ' sel' : '') +
+            '" data-ti="' + i + '" style="background:' + pal[i].hex + '" title="' +
+            pal[i].hex.toUpperCase() + '"></button>';
+  }
+  g.innerHTML = html;
+}
+function themeSyncUI(){
+  const st = document.getElementById('themeStyles');
+  if (st){
+    const bs = st.querySelectorAll('.tsty');
+    for (let i = 0; i < bs.length; i++){
+      bs[i].classList.toggle('on', bs[i].getAttribute('data-ts') === THEME.style);
+    }
+  }
+  const g = document.getElementById('themeGrid');
+  if (g){
+    const sw = g.querySelectorAll('.tsw');
+    for (let j = 0; j < sw.length; j++){
+      sw[j].classList.toggle('sel', parseInt(sw[j].getAttribute('data-ti'), 10) === THEME.color);
+    }
+  }
+  const pv = document.getElementById('themePreview');
+  if (pv) pv.style.background = themeColorHex();
+  const hx = document.getElementById('themeColorHex');
+  if (hx) hx.textContent = themeColorHex().toUpperCase();
+  const nm = document.getElementById('themeNowName');
+  if (nm) nm.textContent = themeStyleName() + ' · ' + themeColorHex().toUpperCase();
+}
+
+/* ---------- 绑定面板交互 ---------- */
+function themeBind(){
+  const open = document.getElementById('themeBtn');
+  if (open) open.addEventListener('click', e => {
+    if (e && e.stopPropagation) e.stopPropagation();
+    themeOpenPanel();
+  });
+  const cl = document.getElementById('themeClose');
+  if (cl) cl.addEventListener('click', themeClosePanel);
+  const rs = document.getElementById('themeReset');
+  if (rs) rs.addEventListener('click', () => { themeReset(); });
+  const st = document.getElementById('themeStyles');
+  if (st){
+    const bs = st.querySelectorAll('.tsty');
+    for (let i = 0; i < bs.length; i++){
+      (b => b.addEventListener('click', () => themeSetStyle(b.getAttribute('data-ts'))))(bs[i]);
+    }
+  }
+  const g = document.getElementById('themeGrid');
+  if (g) g.addEventListener('click', e => {
+    let t = e.target || e.srcElement;
+    while (t && t !== g){
+      if (t.getAttribute && t.getAttribute('data-ti') !== null && t.getAttribute('data-ti') !== ''){
+        themeSetColor(t.getAttribute('data-ti'));
+        return;
+      }
+      t = t.parentNode;
+    }
+  });
+  /* 点面板外面不收，避免误触；用 ✕ / 点主题按钮切换 */
+  const btn = document.getElementById('themeBtn');
+  if (btn){
+    btn.addEventListener('click', e => {
+      if (e && e.stopPropagation) e.stopPropagation();
+    });
+  }
+  themeSyncUI();
+}
+
+
+return { THEME, themeHexToRgb, themeRgbToHex, themeHue, themeSat, themeHsl, themeTone, themeBuildTokens, themePalette, themeColorHex, themeLoad, themeSave, themeApply, themeStyleName, themeSetStyle, themeSetColor, themeReset, themeOpenPanel, themeClosePanel, themeRenderGrid, themeSyncUI, themeBind };
+
+})();
+
 /* ======== commands.js ======== */
 const C = (function(S, T, SCR){
 
@@ -56029,7 +57074,7 @@ return { doUnlock, gc_startWinCountdown, execCommand, completionCandidates };
 })(S, T, SCR, C);
 
 /* ======== main.js ======== */
-const MAIN = (function(S, T, SCR, __dep3, __dep4, C2, __dep6){
+const MAIN = (function(S, T, SCR, __dep3, __dep4, C2, __dep6, TM){
 const { initThree, setViewFace, setPowerLight, pulsePowerButton, pickScreenPixel, pick3D, projectPartToCanvas, VIEW } = __dep3;
 const { setCallbacks, powerRail, setPhase, allPowered, CMDS } = __dep4;
 const { getHints, allHintPages } = __dep6;
@@ -56045,8 +57090,10 @@ const { getHints, allHintPages } = __dep6;
 /* import from ./commands.js → 用命名空间对象访问 */
 /* import from ./commands2.js → 用命名空间对象访问 */
 /* import from ./hints.js → 用命名空间对象访问 */
+/* import from ./theme.js → 用命名空间对象访问 */
 const { execCommand, completionCandidates } = C2;
 const G = S.G;
+const ThemeUI = TM;
 const $ = id => document.getElementById(id);
 
 /* =========================================================
@@ -56059,6 +57106,10 @@ let _booted = false;
 function boot(){
   if (_booted) return;
   _booted = true;
+
+  // 主题：先读存档并应用（默认 Material 3）
+  try { TM.themeLoad(); TM.themeApply(); TM.themeBind(); }
+  catch (e) { console.error('[theme] 初始化失败', e); }
 
   // 先绑 UI：即使 3D 初始化失败，按钮也要能点
   bindUI();
@@ -56117,6 +57168,8 @@ function frame(){
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+
+window.ThemeUI = ThemeUI;
 
 function bootAnimProgress(){
   // 阶段 4-7 之间，按内部子进度粗略换算
@@ -57068,7 +58121,9 @@ function showWin(){
   T.print('🎉 恭喜通关！耗时 ' + dur + '，评分 ' + res.score + ' (' + res.grade + ')', 'ok');
 }
 
-})(S, T, SCR, M, C, C2, H);
+return { ThemeUI };
+
+})(S, T, SCR, M, C, C2, H, THEME);
 
 </script>
 </body>
