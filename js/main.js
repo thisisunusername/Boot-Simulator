@@ -10,7 +10,7 @@ import { setCallbacks, powerRail, setPhase, allPowered, CMDS } from './commands.
 import * as C2 from './commands2.js';
 import { getHints, allHintPages } from './hints.js';
 import * as TM from './theme.js';
-
+import * as SCORE from './scores.js';
 const { execCommand, completionCandidates } = C2;
 const G = S.G;
 export const ThemeUI = TM;
@@ -154,6 +154,7 @@ function bindUI(){
   try {
     click('btnCmds', openCmdList);
     click('btnLog', openBootLog);
+    click('btnScores', openScoresBoard);
     click('btnResetAll', () => location.reload());
   } catch (e) { console.error('[bindUI] tools', e); }
 
@@ -989,6 +990,39 @@ function openBootLog(){
   openModal('启动日志', `<div style="white-space:pre-wrap;font-size:11px">${el.innerHTML}</div>`);
 }
 
+/* 成绩榜弹窗：读本地 Cookie 里的历史成绩 */
+function openScoresBoard(){
+  const list = SCORE.loadScores();
+  const best = SCORE.bestScore();
+  let html = '';
+  if (!list.length){
+    html = '<div class="sbEmpty">还没有通关记录 —— 走完整个开机流程就会存下第一条成绩。</div>';
+  } else {
+    html += `<div class="sbBest">最高分 <b>${best.score}</b> · 评级 <b>${best.grade}</b>` +
+            ` · ${SCORE.fmtDur(best.durMs)}</div>`;
+    html += '<table class="sbTable"><thead><tr>' +
+            '<th>#</th><th>分数</th><th>评级</th><th>耗时</th><th>错命令</th><th>看提示</th><th>时间</th>' +
+            '</tr></thead><tbody>';
+    list.forEach((r, i) => {
+      const isBest = best && r.ts === best.ts;
+      html += `<tr class="${isBest ? 'sbGold' : ''}">` +
+        `<td>${i+1}</td><td class="sbSc">${r.score}</td><td>${r.grade}</td>` +
+        `<td>${SCORE.fmtDur(r.durMs)}</td><td>${r.wrongCmds}</td><td>${r.hintsUsed}</td>` +
+        `<td class="sbDt">${SCORE.fmtDate(r.ts)}</td></tr>`;
+    });
+    html += '</tbody></table>';
+    html += '<div class="sbNote">成绩来自本机 Cookie（androidboot_scores_v1），清掉浏览器数据就没了。</div>';
+  }
+  html += '<div class="sbFoot"><button id="sbClear">清空成绩</button></div>';
+  openModal('🏆 历史成绩', html);
+  const clr = document.getElementById('sbClear');
+  if (clr) clr.onclick = () => {
+    try { SCORE.clearScores(); } catch (e) {}
+    openScoresBoard();
+    toast && toast('已清空成绩', '');
+  };
+}
+
 /* CMDS 来自 commands.js（静态导入）；C2 的 import 负责把阶段 5~9 的命令注册进同一张表 */
 
 /* =========================================================
@@ -1037,6 +1071,39 @@ function showWin(){
 
   $('winIssues').innerHTML = items;
 
+  // 成绩存进本地 Cookie（失败不影响通关面板显示）
+  try {
+    SCORE.addScore({
+      score: res.score, grade: res.grade, rankWord: res.rankWord,
+      durMs: elapsed, wrongCmds: G.wrongCmds, orderSkips: G.orderSkips,
+      hintsUsed: G.hintsUsed, pct: S.progressPct()
+    });
+    renderWinHistory();
+  } catch (e) { console.error('[scores] 保存失败', e); }
+
   $('winPanel').classList.remove('hidden');
   T.print('🎉 恭喜通关！耗时 ' + dur + '，评分 ' + res.score + ' (' + res.grade + ')', 'ok');
+}
+
+/* 通关面板里的历史成绩列表（读 Cookie） */
+function renderWinHistory(){
+  const box = $('winHistory');
+  if (!box) return;
+  const list = SCORE.loadScores();
+  if (!list.length){ box.innerHTML = '<div class="hd">历史成绩</div><div class="empty">还没有记录</div>'; return; }
+  const best = SCORE.bestScore();
+  const rows = list.map((r, i) => {
+    const cls = (best && r.ts === best.ts) ? ' class="best"' : '';
+    return `<div class="row${(best && r.ts === best.ts) ? ' best' : ''}">
+      <span class="idx">${i+1}</span>
+      <span class="sc">${r.score}</span>
+      <span class="gd">${r.grade}</span>
+      <span class="tm">${SCORE.fmtDur(r.durMs)}</span>
+      <span class="dt">${SCORE.fmtDate(r.ts)}</span>
+    </div>`;
+  }).join('');
+  box.innerHTML =
+    `<div class="hd">历史成绩（本地 Cookie，共 ${list.length} 条）</div>` +
+    `<div class="thead"><span class="idx">#</span><span class="sc">分</span><span class="gd">级</span>` +
+    `<span class="tm">耗时</span><span class="dt">时间</span></div>` + rows;
 }
