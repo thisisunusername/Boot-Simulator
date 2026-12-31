@@ -27,16 +27,9 @@ export function enablePanelDrag(el, opts){
     if (/INPUT|TEXTAREA|SELECT|OPTION/.test(tn)) return;
     pending = true; active = false; moved = false;
     sx = e.clientX; sy = e.clientY;
+    /* 先把 rect 存下来，但不立刻改样式（避免单击时面板跳动） */
     const r = el.getBoundingClientRect();
     ox = r.left; oy = r.top;
-    /* 固定定位 */
-    el.style.left = r.left + 'px';
-    el.style.top  = r.top  + 'px';
-    el.style.right = 'auto';
-    el.style.bottom = 'auto';
-    if (el.style.transform) el.style.transform = 'none';
-    el.style.position = 'fixed';
-    el.classList.add('drag-ready');
     if (e.pointerId !== undefined && el.setPointerCapture){
       try { el.setPointerCapture(e.pointerId); } catch (err) {}
     }
@@ -47,6 +40,13 @@ export function enablePanelDrag(el, opts){
     if (!active){
       if (Math.abs(dx) < TH && Math.abs(dy) < TH) return;   /* 未超阈值：不拖 */
       active = true; moved = true;
+      /* 真开始拖了：此刻才固定定位，并把当前位置钉成 left/top */
+      el.style.left = ox + 'px';
+      el.style.top  = oy + 'px';
+      el.style.right = 'auto';
+      el.style.bottom = 'auto';
+      if (el.style.transform) el.style.transform = 'none';
+      el.style.position = 'fixed';
       el.classList.add('dragging');
       el.style.zIndex = (parseInt(el.style.zIndex, 10) || 0) + 20 || 96;
     }
@@ -60,7 +60,6 @@ export function enablePanelDrag(el, opts){
   function onUp(e){
     if (!pending && !active) return;
     pending = false;
-    el.classList.remove('drag-ready');
     if (active){
       active = false;
       el.classList.remove('dragging');

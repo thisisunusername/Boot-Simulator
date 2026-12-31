@@ -1307,6 +1307,33 @@ html[data-theme='material'] .tpBody{ height:calc(var(--panel-h) - var(--tp-heigh
   .tpHexBtn{ height:32px; padding:0 12px; font-size:12px; }
 }
 
+/* =========================================================
+   16. GM 悬浮球（收起状态）
+   ========================================================= */
+#gmBall{
+  position:absolute; right:14px; bottom:96px;
+  width:52px; height:52px; border-radius:50%;
+  z-index:68; display:flex; align-items:center; justify-content:center;
+  background:radial-gradient(circle at 36% 30%, var(--m3-error-container),
+                             var(--m3-error) 70%);
+  border:1px solid var(--m3-error);
+  color:var(--m3-on-error-container);
+  font-size:13px; font-weight:800; letter-spacing:.5px;
+  box-shadow:0 4px 16px rgba(0,0,0,.45), inset 0 1px 2px rgba(255,255,255,.25);
+  cursor:grab; touch-action:none; user-select:none;
+  animation:gmBallIn .18s cubic-bezier(.2,0,0,1);
+}
+#gmBall.hidden{ display:none; }
+#gmBall:active{ transform:scale(.93); }
+@keyframes gmBallIn{ from{ opacity:0; transform:scale(.6); } }
+
+/* GM 面板内按钮：单击只拖动 / 双击才生效 */
+.gmNeedDbl{ position:relative; }
+.gmNeedDbl::after{
+  content:'双击'; position:absolute; right:3px; bottom:2px;
+  font-size:8px; opacity:.45; pointer-events:none;
+}
+
 </style>
 </head>
 <body>
@@ -1501,7 +1528,8 @@ html[data-theme='material'] .tpBody{ height:calc(var(--panel-h) - var(--tp-heigh
     </div>
   </div>
 
-  <!-- ================= GM 调试菜单 ================= -->
+  <!-- ================= GM 调试菜单（球 / 面板） ================= -->
+  <div id="gmBall" class="hidden">GM</div>
   <div id="gmPanel" class="hidden">
     <div class="gmHead">
       <b>GM · 调试菜单</b>
@@ -58609,16 +58637,9 @@ function enablePanelDrag(el, opts){
     if (/INPUT|TEXTAREA|SELECT|OPTION/.test(tn)) return;
     pending = true; active = false; moved = false;
     sx = e.clientX; sy = e.clientY;
+    /* 先把 rect 存下来，但不立刻改样式（避免单击时面板跳动） */
     const r = el.getBoundingClientRect();
     ox = r.left; oy = r.top;
-    /* 固定定位 */
-    el.style.left = r.left + 'px';
-    el.style.top  = r.top  + 'px';
-    el.style.right = 'auto';
-    el.style.bottom = 'auto';
-    if (el.style.transform) el.style.transform = 'none';
-    el.style.position = 'fixed';
-    el.classList.add('drag-ready');
     if (e.pointerId !== undefined && el.setPointerCapture){
       try { el.setPointerCapture(e.pointerId); } catch (err) {}
     }
@@ -58629,6 +58650,13 @@ function enablePanelDrag(el, opts){
     if (!active){
       if (Math.abs(dx) < TH && Math.abs(dy) < TH) return;   /* 未超阈值：不拖 */
       active = true; moved = true;
+      /* 真开始拖了：此刻才固定定位，并把当前位置钉成 left/top */
+      el.style.left = ox + 'px';
+      el.style.top  = oy + 'px';
+      el.style.right = 'auto';
+      el.style.bottom = 'auto';
+      if (el.style.transform) el.style.transform = 'none';
+      el.style.position = 'fixed';
       el.classList.add('dragging');
       el.style.zIndex = (parseInt(el.style.zIndex, 10) || 0) + 20 || 96;
     }
@@ -58642,7 +58670,6 @@ function enablePanelDrag(el, opts){
   function onUp(e){
     if (!pending && !active) return;
     pending = false;
-    el.classList.remove('drag-ready');
     if (active){
       active = false;
       el.classList.remove('dragging');
@@ -58733,17 +58760,27 @@ function gmOpen(){
   if (!p) return;
   GM.open = true;
   p.classList.remove('hidden');
+  /* 展开时把球收起来 */
+  const ball = document.getElementById('gmBall');
+  if (ball) ball.classList.add('hidden');
   gmRender();
 }
 function gmClose(){
   const p = document.getElementById('gmPanel');
-  if (!p) return;
+  if (p) p.classList.add('hidden');
   GM.open = false;
-  p.classList.add('hidden');
+  /* 缩成一个球（收起状态） */
+  const ball = document.getElementById('gmBall');
+  if (ball) ball.classList.remove('hidden');
 }
 function gmToggle(){
   if (GM.open) gmClose(); else gmOpen();
 }
+/* 点球展开 */
+function gmBallShow(){ const b = document.getElementById('gmBall'); if (b) b.classList.remove('hidden'); }
+function gmBallHide(){ const b = document.getElementById('gmBall'); if (b) b.classList.add('hidden'); }
+function gmExpand(){ gmOpen(); gmBallHide(); }
+
 
 /* ---------- 阶段跳转：自动补齐前面阶段 ---------- */
 /* 按 stage 号补齐所有前置状态（写完就能直接到那个阶段） */
@@ -59078,35 +59115,49 @@ function gmRender(){
 }
 
 /* 子绑定：单独导出，避免 gmRender 里嵌套函数引用不到 */
+/* ---- GM 面板按钮：单击只当拖动（不触发），双击才执行 ----
+   实现：把 click 监听挪到 dblclick；原来的 click 事件被这条 capture 拦掉。 */
+function gmBindDblOnly(body){
+  if (body.__dblBound) return;
+  body.__dblBound = true;
+  body.addEventListener('click', e => {
+    const b = (e.target && e.target.closest) ? e.target.closest('button') : null;
+    if (!b) return;
+    /* 点按钮 → 不让 click 冒到具体按钮的 listener 上（listener 已挂成 dblclick） */
+    e.stopPropagation();
+  }, true);
+}
+
 function gmBindBody(){
   const body = document.getElementById('gmBody');
   if (!body) return;
-  body.querySelectorAll('.gmStage').forEach(b => b.addEventListener('click', () => gmGoto(b.dataset.stage)));
+  gmBindDblOnly(body);
+  body.querySelectorAll('.gmStage').forEach(b => b.addEventListener('dblclick', () => gmGoto(b.dataset.stage)));
   const auto = document.getElementById('gmAutoBtn');
-  if (auto) auto.addEventListener('click', gmAutoToggle);
-  body.querySelectorAll('.gmInj').forEach(b => b.addEventListener('click', () => gmInjectFault(b.dataset.fault)));
+  if (auto) auto.addEventListener('dblclick', gmAutoToggle);
+  body.querySelectorAll('.gmInj').forEach(b => b.addEventListener('dblclick', () => gmInjectFault(b.dataset.fault)));
   const cf = document.getElementById('gmClearFault');
-  if (cf) cf.addEventListener('click', gmClearFault);
+  if (cf) cf.addEventListener('dblclick', gmClearFault);
   const pa = document.getElementById('gmProbApply');
-  if (pa) pa.addEventListener('click', () => {
+  if (pa) pa.addEventListener('dblclick', () => {
     const v = document.getElementById('gmProb').value;
     gmSetProb(v); gmRender();
   });
   const ig = document.getElementById('gmIgnoreBtn');
-  if (ig) ig.addEventListener('click', () => gmSetIgnoreFault(!GM.ignoreFault));
+  if (ig) ig.addEventListener('dblclick', () => gmSetIgnoreFault(!GM.ignoreFault));
   const ea = document.getElementById('gmElapsedApply');
-  if (ea) ea.addEventListener('click', () => { gmSetElapsed(document.getElementById('gmElapsed').value); gmRender(); });
+  if (ea) ea.addEventListener('dblclick', () => { gmSetElapsed(document.getElementById('gmElapsed').value); gmRender(); });
   const wa = document.getElementById('gmWrongApply');
-  if (wa) wa.addEventListener('click', () => { gmSetWrong(document.getElementById('gmWrong').value); gmRender(); });
+  if (wa) wa.addEventListener('dblclick', () => { gmSetWrong(document.getElementById('gmWrong').value); gmRender(); });
   const f100 = document.getElementById('gmForce100');
-  if (f100) f100.addEventListener('click', () => { gmForce100(); gmRender(); });
+  if (f100) f100.addEventListener('dblclick', () => { gmForce100(); gmRender(); });
   const rm = document.getElementById('gmResetMissing');
-  if (rm) rm.addEventListener('click', gmResetMissing);
-  body.querySelectorAll('.gmView').forEach(b => b.addEventListener('click', () => gmView(b.dataset.face)));
+  if (rm) rm.addEventListener('dblclick', gmResetMissing);
+  body.querySelectorAll('.gmView').forEach(b => b.addEventListener('dblclick', () => gmView(b.dataset.face)));
   const fb = document.getElementById('gmFpsBtn');
-  if (fb) fb.addEventListener('click', gmFpsToggle);
+  if (fb) fb.addEventListener('dblclick', gmFpsToggle);
   const sb = document.getElementById('gmScoresBtn');
-  if (sb) sb.addEventListener('click', () => {
+  if (sb) sb.addEventListener('dblclick', () => {
     const list = SCORE.loadScores();
     const txt = list.length ? list.map((r,i) =>
       '#'+(i+1)+'  '+r.score+'分 '+r.grade+' · '+(r.mode||'normal')+' · '+
@@ -59114,9 +59165,9 @@ function gmBindBody(){
     T.print('[GM] 成绩历史：\n' + txt, 'info');
   });
   const wb = document.getElementById('gmWipeBtn');
-  if (wb) wb.addEventListener('click', gmWipeScores);
+  if (wb) wb.addEventListener('dblclick', gmWipeScores);
   const eb = document.getElementById('gmExportBtn');
-  if (eb) eb.addEventListener('click', gmExportScores);
+  if (eb) eb.addEventListener('dblclick', gmExportScores);
 }
 
 /* 为外部调用：把 GM 状态暴露给 window 方便 console 调试 */
@@ -59127,7 +59178,7 @@ if (typeof window !== 'undefined'){
 { GM };
 
 
-return { gmIsOpen, gmOpen, gmClose, gmToggle, gmGoto, gmAutoStep, gmAutoToggle, gmInjectFault, gmClearFault, gmSetProb, gmSetIgnoreFault, gmSetElapsed, gmSetWrong, gmForce100, gmResetMissing, gmView, gmFpsToggle, gmFrame, gmScores, gmWipeScores, gmExportScores, gmRender, gmBindBody, GM };
+return { gmIsOpen, gmOpen, gmClose, gmToggle, gmBallShow, gmBallHide, gmExpand, gmGoto, gmAutoStep, gmAutoToggle, gmInjectFault, gmClearFault, gmSetProb, gmSetIgnoreFault, gmSetElapsed, gmSetWrong, gmForce100, gmResetMissing, gmView, gmFpsToggle, gmFrame, gmScores, gmWipeScores, gmExportScores, gmRender, gmBindBody, GM };
 
 })(S, T, SCR, C, C2, FLT, SCORE, M);
 
@@ -59290,6 +59341,12 @@ requestAnimationFrame(frame);
 function bindGM(){
   const cl = $('gmClose');
   if (cl) cl.addEventListener('click', () => GM.gmClose());
+  /* GM 悬浮球：点一下展开面板 */
+  const ball = $('gmBall');
+  if (ball) ball.addEventListener('click', e => {
+    e.stopPropagation && e.stopPropagation();
+    GM.gmExpand();
+  });
   /* 主题 Hex 输入里的暗号 → 打开 GM */
   try { TM.themeSetGmHook(() => GM.gmOpen()); } catch (e) {}
   /* console 里也能开 */

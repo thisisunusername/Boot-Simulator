@@ -41,17 +41,27 @@ export function gmOpen(){
   if (!p) return;
   GM.open = true;
   p.classList.remove('hidden');
+  /* 展开时把球收起来 */
+  const ball = document.getElementById('gmBall');
+  if (ball) ball.classList.add('hidden');
   gmRender();
 }
 export function gmClose(){
   const p = document.getElementById('gmPanel');
-  if (!p) return;
+  if (p) p.classList.add('hidden');
   GM.open = false;
-  p.classList.add('hidden');
+  /* 缩成一个球（收起状态） */
+  const ball = document.getElementById('gmBall');
+  if (ball) ball.classList.remove('hidden');
 }
 export function gmToggle(){
   if (GM.open) gmClose(); else gmOpen();
 }
+/* 点球展开 */
+export function gmBallShow(){ const b = document.getElementById('gmBall'); if (b) b.classList.remove('hidden'); }
+export function gmBallHide(){ const b = document.getElementById('gmBall'); if (b) b.classList.add('hidden'); }
+export function gmExpand(){ gmOpen(); gmBallHide(); }
+
 
 /* ---------- 阶段跳转：自动补齐前面阶段 ---------- */
 /* 按 stage 号补齐所有前置状态（写完就能直接到那个阶段） */
@@ -386,35 +396,49 @@ export function gmRender(){
 }
 
 /* 子绑定：单独导出，避免 gmRender 里嵌套函数引用不到 */
+/* ---- GM 面板按钮：单击只当拖动（不触发），双击才执行 ----
+   实现：把 click 监听挪到 dblclick；原来的 click 事件被这条 capture 拦掉。 */
+function gmBindDblOnly(body){
+  if (body.__dblBound) return;
+  body.__dblBound = true;
+  body.addEventListener('click', e => {
+    const b = (e.target && e.target.closest) ? e.target.closest('button') : null;
+    if (!b) return;
+    /* 点按钮 → 不让 click 冒到具体按钮的 listener 上（listener 已挂成 dblclick） */
+    e.stopPropagation();
+  }, true);
+}
+
 export function gmBindBody(){
   const body = document.getElementById('gmBody');
   if (!body) return;
-  body.querySelectorAll('.gmStage').forEach(b => b.addEventListener('click', () => gmGoto(b.dataset.stage)));
+  gmBindDblOnly(body);
+  body.querySelectorAll('.gmStage').forEach(b => b.addEventListener('dblclick', () => gmGoto(b.dataset.stage)));
   const auto = document.getElementById('gmAutoBtn');
-  if (auto) auto.addEventListener('click', gmAutoToggle);
-  body.querySelectorAll('.gmInj').forEach(b => b.addEventListener('click', () => gmInjectFault(b.dataset.fault)));
+  if (auto) auto.addEventListener('dblclick', gmAutoToggle);
+  body.querySelectorAll('.gmInj').forEach(b => b.addEventListener('dblclick', () => gmInjectFault(b.dataset.fault)));
   const cf = document.getElementById('gmClearFault');
-  if (cf) cf.addEventListener('click', gmClearFault);
+  if (cf) cf.addEventListener('dblclick', gmClearFault);
   const pa = document.getElementById('gmProbApply');
-  if (pa) pa.addEventListener('click', () => {
+  if (pa) pa.addEventListener('dblclick', () => {
     const v = document.getElementById('gmProb').value;
     gmSetProb(v); gmRender();
   });
   const ig = document.getElementById('gmIgnoreBtn');
-  if (ig) ig.addEventListener('click', () => gmSetIgnoreFault(!GM.ignoreFault));
+  if (ig) ig.addEventListener('dblclick', () => gmSetIgnoreFault(!GM.ignoreFault));
   const ea = document.getElementById('gmElapsedApply');
-  if (ea) ea.addEventListener('click', () => { gmSetElapsed(document.getElementById('gmElapsed').value); gmRender(); });
+  if (ea) ea.addEventListener('dblclick', () => { gmSetElapsed(document.getElementById('gmElapsed').value); gmRender(); });
   const wa = document.getElementById('gmWrongApply');
-  if (wa) wa.addEventListener('click', () => { gmSetWrong(document.getElementById('gmWrong').value); gmRender(); });
+  if (wa) wa.addEventListener('dblclick', () => { gmSetWrong(document.getElementById('gmWrong').value); gmRender(); });
   const f100 = document.getElementById('gmForce100');
-  if (f100) f100.addEventListener('click', () => { gmForce100(); gmRender(); });
+  if (f100) f100.addEventListener('dblclick', () => { gmForce100(); gmRender(); });
   const rm = document.getElementById('gmResetMissing');
-  if (rm) rm.addEventListener('click', gmResetMissing);
-  body.querySelectorAll('.gmView').forEach(b => b.addEventListener('click', () => gmView(b.dataset.face)));
+  if (rm) rm.addEventListener('dblclick', gmResetMissing);
+  body.querySelectorAll('.gmView').forEach(b => b.addEventListener('dblclick', () => gmView(b.dataset.face)));
   const fb = document.getElementById('gmFpsBtn');
-  if (fb) fb.addEventListener('click', gmFpsToggle);
+  if (fb) fb.addEventListener('dblclick', gmFpsToggle);
   const sb = document.getElementById('gmScoresBtn');
-  if (sb) sb.addEventListener('click', () => {
+  if (sb) sb.addEventListener('dblclick', () => {
     const list = SCORE.loadScores();
     const txt = list.length ? list.map((r,i) =>
       '#'+(i+1)+'  '+r.score+'分 '+r.grade+' · '+(r.mode||'normal')+' · '+
@@ -422,9 +446,9 @@ export function gmBindBody(){
     T.print('[GM] 成绩历史：\n' + txt, 'info');
   });
   const wb = document.getElementById('gmWipeBtn');
-  if (wb) wb.addEventListener('click', gmWipeScores);
+  if (wb) wb.addEventListener('dblclick', gmWipeScores);
   const eb = document.getElementById('gmExportBtn');
-  if (eb) eb.addEventListener('click', gmExportScores);
+  if (eb) eb.addEventListener('dblclick', gmExportScores);
 }
 
 /* 为外部调用：把 GM 状态暴露给 window 方便 console 调试 */

@@ -152,6 +152,12 @@ requestAnimationFrame(frame);
 function bindGM(){
   const cl = $('gmClose');
   if (cl) cl.addEventListener('click', () => GM.gmClose());
+  /* GM 悬浮球：点一下展开面板 */
+  const ball = $('gmBall');
+  if (ball) ball.addEventListener('click', e => {
+    e.stopPropagation && e.stopPropagation();
+    GM.gmExpand();
+  });
   /* 主题 Hex 输入里的暗号 → 打开 GM */
   try { TM.themeSetGmHook(() => GM.gmOpen()); } catch (e) {}
   /* console 里也能开 */
