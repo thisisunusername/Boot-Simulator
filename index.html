@@ -55649,11 +55649,46 @@ function setDesktopApps(a){ desktopApps = a; }
 /* =========================================================
    各屏幕绘制
    ========================================================= */
+/* ---------- 安卓机器人（正立版） ----------
+   经典 Android mascot：半圆头 + 2 根天线 + 2 只圆眼 + 圆角矩形躯干 +
+   2 只圆角手臂 + 2 条腿。cx/cy 是机器人的「躯干中心」，s 是缩放。 */
+function drawAndroidRobot(ctx, cx, cy, s, col){
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(s, s);
+  ctx.fillStyle = col;
+  ctx.strokeStyle = col;
+  ctx.lineCap = 'round';
+  /* 头：上半圆（宽 100，高 50） */
+  ctx.beginPath();
+  ctx.arc(0, -34, 50, Math.PI, 0, false);
+  ctx.closePath();
+  ctx.fill();
+  /* 天线 */
+  ctx.lineWidth = 7;
+  ctx.beginPath(); ctx.moveTo(-30, -80); ctx.lineTo(-45, -105); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(30, -80);  ctx.lineTo(45, -105);  ctx.stroke();
+  /* 眼睛（用黑色抠出来，保持不透明） */
+  const eyeBg = '#000000';
+  ctx.fillStyle = eyeBg;
+  ctx.beginPath(); ctx.arc(-17, -52, 7, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(17, -52, 7, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = col;
+  /* 躯干（圆角矩形） */
+  ctx.beginPath(); ctx.roundRect(-46, -26, 92, 74, 10); ctx.fill();
+  /* 手臂（两条圆角竖条） */
+  ctx.beginPath(); ctx.roundRect(-64, -26, 14, 54, 7); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(50, -26, 14, 54, 7); ctx.fill();
+  /* 腿 */
+  ctx.beginPath(); ctx.roundRect(-30, 52, 14, 40, 7); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(16, 52, 14, 40, 7); ctx.fill();
+  ctx.restore();
+}
+
 function drawBlack(ctx){
   ctx.fillStyle = '#000';
   ctx.fillRect(0, 0, W, H);
 }
-
 function drawBootrom(ctx){
   ctx.fillStyle = '#000'; ctx.fillRect(0,0,W,H);
   // 真实 BootROM 无显示输出，这里仅留一个极淡的点阵标记
@@ -55664,135 +55699,66 @@ function drawBootrom(ctx){
   ctx.fillText('BROM', W/2, H - 60);
   ctx.globalAlpha = 1;
 }
-
+/* 开机 logo（bootloader 阶段） —— 真正的 Android 开机画面：
+   黑底 + 居中一个绿色安卓机器人 + 下面写着 android */
 function drawLogo(ctx){
-  const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, '#000'); g.addColorStop(1, '#02060a');
-  ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
-
-  const cx = W/2, cy = H*0.46;
+  ctx.fillStyle = '#000'; ctx.fillRect(0,0,W,H);
+  const cx = W/2, cy = H*0.44;
+  /* 机器人（绿色） */
   ctx.save();
-  ctx.translate(cx, cy);
-  ctx.strokeStyle = '#2de28a';
-  ctx.lineWidth = 6;
-  ctx.shadowColor = '#2de28a';
+  ctx.shadowColor = '#3ddc84';
   ctx.shadowBlur = 26;
-  ctx.beginPath(); ctx.arc(0, 0, 130, 0, Math.PI*2); ctx.stroke();
-
-  ctx.fillStyle = '#2de28a';
-  ctx.shadowBlur = 18;
-  ctx.beginPath(); ctx.roundRect(-52, -48, 104, 96, 16); ctx.fill();
-  ctx.lineWidth = 5;
-  ctx.beginPath(); ctx.moveTo(-34,-48); ctx.lineTo(-46,-76); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(34,-48); ctx.lineTo(46,-76); ctx.stroke();
-  ctx.fillStyle = '#04140c';
-  ctx.shadowBlur = 0;
-  ctx.beginPath(); ctx.arc(-26,-16,9,0,Math.PI*2); ctx.fill();
-  ctx.beginPath(); ctx.arc(26,-16,9,0,Math.PI*2); ctx.fill();
+  drawAndroidRobot(ctx, cx, cy, 2.6, '#3ddc84');
   ctx.restore();
-
-  ctx.fillStyle = '#4a7a63';
-  ctx.font = '600 26px monospace';
+  /* 下方 android 字样 */
+  ctx.fillStyle = '#3ddc84';
+  ctx.font = '700 74px "Product Sans",Roboto,"Noto Sans SC",sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('Bootloader  ·  LK / ABL', cx, H*0.72);
-  ctx.font = '20px monospace';
-  ctx.fillStyle = '#25443a';
-  ctx.fillText('verified · AVB 2.0', cx, H*0.76);
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillText('android', cx, H*0.64);
 }
-
-/* 内核阶段：真机上屏幕显示的还是开机画（logo），不是 dmesg 文本。
-   这里画成一个「稍小一点、带呼吸感」的 logo，底部一行小字表示仍在引导。 */
+/* 内核阶段：屏幕上还是开机画（logo），只是略微呼吸（不显示任何日志） */
 function drawKernel(ctx){
-  const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, '#000'); g.addColorStop(1, '#02060a');
-  ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
-
-  const cx = W/2, cy = H*0.46;
   const pulse = 0.5 + 0.5*Math.sin(animT * 2.2);
-
+  ctx.fillStyle = '#000'; ctx.fillRect(0,0,W,H);
+  const cx = W/2, cy = H*0.44;
   ctx.save();
-  ctx.translate(cx, cy);
-
-  // 外圈：轻微呼吸的圆环
-  ctx.strokeStyle = '#2de28a';
-  ctx.lineWidth = 6;
-  ctx.shadowColor = '#2de28a';
+  ctx.shadowColor = '#3ddc84';
   ctx.shadowBlur = 18 + pulse * 16;
-  ctx.beginPath(); ctx.arc(0, 0, 116, 0, Math.PI*2); ctx.stroke();
-
-  // 中心机器人
-  ctx.fillStyle = '#2de28a';
-  ctx.shadowBlur = 14;
-  ctx.beginPath(); ctx.roundRect(-46, -42, 92, 84, 14); ctx.fill();
-  ctx.lineWidth = 5;
-  ctx.beginPath(); ctx.moveTo(-30,-42); ctx.lineTo(-42,-68); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(30,-42); ctx.lineTo(42,-68); ctx.stroke();
-  ctx.fillStyle = '#04140c';
-  ctx.shadowBlur = 0;
-  ctx.beginPath(); ctx.arc(-23,-14,8,0,Math.PI*2); ctx.fill();
-  ctx.beginPath(); ctx.arc(23,-14,8,0,Math.PI*2); ctx.fill();
-  ctx.fillStyle = `rgba(45,226,138,${0.45 + pulse*0.55})`;
-  ctx.beginPath(); ctx.arc(-23,-14,3+pulse*2,0,Math.PI*2); ctx.fill();
-  ctx.beginPath(); ctx.arc(23,-14,3+pulse*2,0,Math.PI*2); ctx.fill();
+  drawAndroidRobot(ctx, cx, cy, 2.6, '#3ddc84');
   ctx.restore();
-
-  // 底部：一小段不确定进度的条（不显示任何内核日志）
-  const barY = H*0.78, bw = W*0.46, bx = (W-bw)/2, bh = 6;
-  ctx.fillStyle = 'rgba(60,100,140,.3)';
-  ctx.fillRect(bx, barY, bw, bh);
-  const seg = bw * 0.28;
-  const off = ((animT * 0.35) % 1) * (bw - seg);
-  ctx.fillStyle = 'rgba(45,226,138,.85)';
-  ctx.fillRect(bx + off, barY, seg, bh);
-
-  ctx.fillStyle = '#3d6b56';
-  ctx.font = '18px monospace';
+  ctx.fillStyle = `rgba(61,220,132,${0.55 + pulse*0.45})`;
+  ctx.font = '700 74px "Product Sans",Roboto,"Noto Sans SC",sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('Linux 6.1.25-android14-11', W/2, barY + 44);
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillText('android', cx, H*0.64);
 }
-
+/* 开机动画：绿色安卓机器人 + 绕它转的圆环（原版 bootanimation 的感觉） */
 function drawBootAnim(ctx){
-  drawBlack(ctx);
+  ctx.fillStyle = '#000'; ctx.fillRect(0,0,W,H);
   const cx = W/2, cy = H*0.44;
   const t = animT;
-  const bg = ctx.createRadialGradient(cx, cy, 40, cx, cy, 700);
-  bg.addColorStop(0, 'rgba(30,80,120,.22)');
-  bg.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = bg; ctx.fillRect(0,0,W,H);
-
+  /* 旋转的光环（青绿） */
   ctx.save();
   ctx.translate(cx, cy);
-
-  ctx.strokeStyle = '#2de28a';
+  ctx.strokeStyle = '#3ddc84';
   ctx.lineWidth = 8;
-  ctx.shadowColor = '#2de28a'; ctx.shadowBlur = 30;
+  ctx.shadowColor = '#3ddc84'; ctx.shadowBlur = 30;
   const a0 = t * 1.6;
-  ctx.beginPath(); ctx.arc(0, 0, 150, a0, a0 + Math.PI*1.3); ctx.stroke();
-  ctx.strokeStyle = '#3aa0ff';
-  ctx.beginPath(); ctx.arc(0, 0, 190, -a0*1.3, -a0*1.3 + Math.PI*0.7); ctx.stroke();
-
-  ctx.shadowBlur = 0;
-  ctx.fillStyle = '#2de28a';
-  ctx.beginPath(); ctx.roundRect(-46, -42, 92, 84, 14); ctx.fill();
-  ctx.fillStyle = '#04140c';
-  ctx.beginPath(); ctx.arc(-23,-14,8,0,Math.PI*2); ctx.fill();
-  ctx.beginPath(); ctx.arc(23,-14,8,0,Math.PI*2); ctx.fill();
-  const pulse = 0.5 + 0.5*Math.sin(t*5);
-  ctx.fillStyle = `rgba(45,226,138,${0.5+pulse*0.5})`;
-  ctx.beginPath(); ctx.arc(-23,-14,3+pulse*2,0,Math.PI*2); ctx.fill();
-  ctx.beginPath(); ctx.arc(23,-14,3+pulse*2,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(0, 0, 300, a0, a0 + Math.PI*1.1); ctx.stroke();
   ctx.restore();
-
+  /* 机器人 */
+  ctx.save();
+  ctx.shadowColor = '#3ddc84';
+  ctx.shadowBlur = 22;
+  drawAndroidRobot(ctx, cx, cy, 2.4, '#3ddc84');
+  ctx.restore();
+  /* 进度条 */
   const barY = H*0.80, bw = W*0.62, bx = (W-bw)/2;
-  ctx.fillStyle = 'rgba(60,100,140,.35)';
+  ctx.fillStyle = 'rgba(61,220,132,.25)';
   ctx.fillRect(bx, barY, bw, 8);
-  ctx.fillStyle = '#2de28a';
+  ctx.fillStyle = '#3ddc84';
   ctx.fillRect(bx, barY, bw * bootProgress, 8);
-
-  ctx.fillStyle = '#4a8a6e';
-  ctx.font = '18px monospace';
-  ctx.textAlign = 'center';
-  ctx.fillText('Android 14  ·  booting', W/2, barY + 46);
 }
 
 function drawLock(ctx){
@@ -55936,251 +55902,215 @@ function centerBlock(ctx, lines, opts){
   return y;
 }
 
-/* 红屏 + 白色感叹号 + 下方白字：AVB 校验失败（bootloader 已解锁）
-   真机上：黑底 → 中间一个红色三角/圆形感叹号 → 下方白字
-   「Your device is unlocked and can't be trusted.」
-   以及「Visit g.co/ABH」提示去别的设备打开。 */
+/* ---------- 通用：红色三角感叹号（recovery 的 no-command 标志） ----------
+   cx/cy = 三角中心，r = 外接圆半径 */
+function drawRedTriWarn(ctx, cx, cy, r){
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.shadowColor = 'rgba(255,45,45,.9)';
+  ctx.shadowBlur = 24;
+  ctx.fillStyle = '#ff2b2b';
+  /* 圆角等边三角形（尖朝上） */
+  ctx.beginPath();
+  ctx.moveTo(0, -r);
+  ctx.lineTo(r * 0.92, r * 0.72);
+  ctx.lineTo(-r * 0.92, r * 0.72);
+  ctx.closePath();
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  /* 白色感叹号 */
+  ctx.fillStyle = '#ffffff';
+  const bw = r * 0.22, bh = r * 0.72;
+  ctx.beginPath();
+  ctx.roundRect(-bw/2, -bh*0.42, bw, bh*0.78, bw*0.42);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(0, bh*0.62, bw*0.62, 0, Math.PI*2);
+  ctx.fill();
+  ctx.restore();
+}
+/* ---------- 躺倒的安卓机器人（no command 画面） ----------
+   机器人仰面躺倒：头在左、腿朝右，胸口挖空一个红色三角感叹号。
+   实际做法：先画正立机器人，再把整个坐标系旋转 -90°，然后叠三角。 */
+function drawLyingRobot(ctx, cx, cy, s, col){
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(-Math.PI / 2);     /* 躺倒：头朝左、脚朝右（对着 no command 真机图） */
+  drawAndroidRobot(ctx, 0, 0, s, col);
+  ctx.restore();
+}
+
+/* =========================================================
+   AVB 校验失败（纯 AVB，不提解锁）
+   黑底 + 红色感叹号（大）+ 白字：
+     Your device is corrupt.
+     It can't be trusted and will not boot.
+     Visit this link on another device: g.co/ABH
+   ========================================================= */
 function drawRedAvb(ctx){
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
-
-  const cx = W/2, cy = H*0.34;
-
-  /* 红色感叹号（M3 的错误色，但这里按真实 Android 的红屏来） */
-  ctx.save();
-  ctx.shadowColor = 'rgba(255,60,60,.9)';
-  ctx.shadowBlur = 40;
-  ctx.fillStyle = '#ff2b2b';
-  ctx.beginPath();
-  ctx.roundRect(cx - 30, cy - 130, 60, 175, 22);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.arc(cx, cy + 92, 34, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-
-  /* 白字 */
+  const cx = W/2;
+  /* 红色三角感叹号（大） */
+  drawRedTriWarn(ctx, cx, H*0.34, 170);
+  /* 白字（全部纯白，不用灰） */
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = '#ffffff';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'alphabetic';
-  ctx.font = '600 44px Roboto,"Noto Sans SC",sans-serif';
-  ctx.fillText("Your device is unlocked and can't be trusted.", cx, H*0.55);
-  ctx.font = '400 34px Roboto,"Noto Sans SC",sans-serif';
-  ctx.fillStyle = 'rgba(255,255,255,.82)';
-  ctx.fillText('boot / vbmeta 校验失败', cx, H*0.60);
-
-  ctx.font = '600 40px Roboto,"Noto Sans SC",sans-serif';
-  ctx.fillStyle = '#ff9d9d';
-  ctx.fillText('Visit g.co/ABH', cx, H*0.68);
-
-  ctx.font = '400 28px Roboto,"Noto Sans SC",sans-serif';
-  ctx.fillStyle = 'rgba(255,255,255,.6)';
-  ctx.fillText('在其他设备上打开 g.co/ABH 了解详情', cx, H*0.725);
-  ctx.fillText('proceed with caution', cx, H*0.755);
-}
-
-/* bootloader 未解锁 + boot/recovery 镜像损坏：
-   logo 阶段屏幕下方直接跳出红字（类似真机的
-   "The current boot image (boot/recovery) is not verified ... 损坏"）*/
-function drawBootLogoBad(ctx){
-  /* 先画正常的 logo 背景 */
-  drawLogo(ctx);
-
-  /* 上面叠一层红色警告 */
-  ctx.save();
-  const y0 = H*0.80;
-  ctx.fillStyle = 'rgba(0,0,0,.55)';
-  ctx.fillRect(0, y0 - 70, W, 220);
-
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'alphabetic';
-
+  ctx.font = '700 56px Roboto,"Noto Sans SC",sans-serif';
+  ctx.fillText('Your device is corrupt.', cx, H*0.50);
+  ctx.font = '600 48px Roboto,"Noto Sans SC",sans-serif';
+  ctx.fillText("It can't be trusted and will not boot.", cx, H*0.55);
   ctx.fillStyle = '#ff3b3b';
-  ctx.font = '700 40px Roboto,"Noto Sans SC",sans-serif';
-  ctx.fillText('LEGACY bootloader · 未解锁', W/2, y0 - 22);
-
+  ctx.font = '700 46px Roboto,"Noto Sans SC",sans-serif';
+  ctx.fillText('Visit this link on another device:', cx, H*0.63);
+  ctx.fillText('g.co/ABH', cx, H*0.68);
   ctx.fillStyle = '#ffffff';
-  ctx.font = '500 34px Roboto,"Noto Sans SC",sans-serif';
-  ctx.fillText('The current boot image (boot/recovery)', W/2, y0 + 30);
+  ctx.font = '600 40px Roboto,"Noto Sans SC",sans-serif';
+  ctx.fillText('AVB 校验失败 — 设备已损坏', cx, H*0.78);
+}
+/* bootloader 未解锁 + boot/recovery 镜像损坏：
+   logo 上叠红字。全部红/白，不用灰。 */
+function drawBootLogoBad(ctx){
+  drawLogo(ctx);
+  ctx.save();
+  const y0 = H*0.76;
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, y0 - 110, W, 260);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = '#ff3b3b';
+  ctx.font = '700 46px Roboto,"Noto Sans SC",sans-serif';
+  ctx.fillText('未解锁 · boot / recovery 镜像损坏', W/2, y0 - 40);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '600 40px Roboto,"Noto Sans SC",sans-serif';
+  ctx.fillText('The current boot image (boot/recovery)', W/2, y0 + 24);
   ctx.fillText('is not verified and appears to be corrupt.', W/2, y0 + 76);
-  ctx.fillText('当前的 boot / recovery 镜像校验失败 · 已损坏', W/2, y0 + 122);
   ctx.restore();
 }
-
-/* 红屏：BootROM 校验不通过 —— "SECURITY FAILURE ..." */
+/* ---------- BootROM 验签红屏 ---------- */
 function drawRedUncaught(ctx){
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
-
   ctx.save();
   ctx.shadowColor = 'rgba(255,60,60,.85)';
   ctx.shadowBlur = 30;
   ctx.fillStyle = '#ff2b2b';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'alphabetic';
-  ctx.font = '700 60px Roboto,"Noto Sans SC",sans-serif';
-  ctx.fillText('SECURITY FAILURE', W/2, H*0.40);
+  ctx.font = '800 76px Roboto,"Noto Sans SC",sans-serif';
+  ctx.fillText('SECURITY FAILURE', W*0.5, H*0.38);
   ctx.restore();
-
   ctx.fillStyle = '#ffffff';
-  ctx.font = '500 40px Roboto,"Noto Sans SC",sans-serif';
-  ctx.fillText('BL1 签名校验失败', W/2, H*0.46);
-
-  ctx.fillStyle = 'rgba(255,255,255,.8)';
-  ctx.font = '400 30px Roboto,"Noto Sans SC",sans-serif';
-  ctx.fillText('BootROM: SHA-256 不匹配 / root of trust 无法验证', W/2, H*0.52);
-  ctx.fillText('引导已停止 —— 设备进入下载 / EDL 模式', W/2, H*0.56);
-
-  ctx.fillStyle = '#ff9d9d';
-  ctx.font = '500 34px Roboto,"Noto Sans SC",sans-serif';
-  ctx.fillText('请重新校验镜像（bootrom_verify）', W/2, H*0.64);
+  ctx.font = '600 50px Roboto,"Noto Sans SC",sans-serif';
+  ctx.fillText('BL1 签名校验失败', W*0.5, H*0.46);
+  ctx.font = '500 42px Roboto,"Noto Sans SC",sans-serif';
+  ctx.fillText('SHA-256 不匹配 / root of trust 无法验证', W*0.5, H*0.535);
+  ctx.fillText('引导已停止 —— 设备进入下载 / EDL 模式', W*0.5, H*0.585);
+  ctx.fillStyle = '#ff3b3b';
+  ctx.font = '700 46px Roboto,"Noto Sans SC",sans-serif';
+  ctx.fillText('请重新校验镜像：bootrom_verify', W*0.5, H*0.68);
 }
-
-/* kernel panic */
+/* =========================================================
+   no command 画面（king：kernel panic 改成了这个）
+   黑底 + 躺倒的绿色安卓机器人（头朝右）+ 胸口红色三角感叹号
+   + 下方白字 "No command"
+   ========================================================= */
 function drawPanic(ctx){
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
-
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'alphabetic';
-
-  /* 顶部日志块 */
-  ctx.fillStyle = '#cfd8e3';
-  ctx.font = '500 30px ui-monospace,Menlo,Consolas,monospace';
-  const xs = 80;
-  let y = 220;
-  const L = [
-    '[  0.004821] Kernel: Linux version 6.1.25-android14-11 (aarch64)',
-    '[  0.118300] init: initramfs mounted at /',
-    '[  0.992411] ------------[ cut here ]------------',
-    '[  1.020118] Kernel panic - not syncing: VFS: Unable to mount root fs',
-    '[  1.020118] CPU: 0 PID: 1 Comm: swapper/0 Not tainted 6.1.25',
-    '[  1.020118] Call trace:',
-    '[  1.020118]  dump_backtrace+0x1c/0x30',
-    '[  1.020118]  panic+0x150/0x380',
-    '[  1.020118]  mount_block_root+0x1a8/0x2b0',
-    '[  1.020118]  kernel_init+0x2a/0x1d0',
-    '[  1.020118] Kernel Offset: disabled',
-    '[  1.020118] ---[ end Kernel panic - not syncing ]---',
-  ];
-  for (const ln of L){
-    ctx.fillStyle = ln.includes('panic') ? '#ff5555' : '#cfd8e3';
-    ctx.font = (ln.includes('panic')
-      ? '700 30px ui-monospace,Menlo,Consolas,monospace'
-      : '500 30px ui-monospace,Menlo,Consolas,monospace');
-    ctx.fillText(ln, xs, y);
-    y += 62;
-  }
-
-  /* 底部提示 */
+  const cx = W/2, cy = H*0.44;
+  /* 躺倒的绿色机器人 */
+  ctx.save();
+  ctx.shadowColor = '#3ddc84';
+  ctx.shadowBlur = 26;
+  drawLyingRobot(ctx, cx, cy, 2.0, '#3ddc84');
+  ctx.restore();
+  /* 胸口：红色三角感叹号（挖空：先用黑圆剥一个盘子，再画三角） */
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, 132, 0, Math.PI*2);
+  ctx.fillStyle = '#000'; ctx.fill();
+  ctx.restore();
+  drawRedTriWarn(ctx, cx, cy, 118);
+  /* 下方白字 */
   ctx.textAlign = 'center';
-  ctx.fillStyle = 'rgba(255,255,255,.55)';
-  ctx.font = '400 26px ui-monospace,Menlo,Consolas,monospace';
-  ctx.fillText('// 屏幕不会再动了 —— 只能重新引导内核', W/2, H - 120);
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '700 84px Roboto,"Noto Sans SC",sans-serif';
+  ctx.fillText('No command', cx, H*0.76);
 }
-
-/* 卡在开机动画：只画静态的一帧 + 底部一行说明 */
+/* 卡在开机动画：转环 + 机器人 + 停在 62% 的条（不用灰字） */
 function drawAnimStuck(ctx){
-  drawBlack(ctx);
-
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
   const cx = W/2, cy = H*0.44;
   const t = animT;
-
-  const bg = ctx.createRadialGradient(cx, cy, 40, cx, cy, 700);
-  bg.addColorStop(0, 'rgba(30,80,120,.18)');
-  bg.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-
   ctx.save();
   ctx.translate(cx, cy);
-
-  /* 慢慢转的环（越来越慢 —— 看起来像卡住） */
-  ctx.strokeStyle = '#2de28a';
+  ctx.strokeStyle = '#3ddc84';
   ctx.lineWidth = 8;
-  ctx.shadowColor = '#2de28a'; ctx.shadowBlur = 30;
+  ctx.shadowColor = '#3ddc84'; ctx.shadowBlur = 30;
   const a0 = t * 0.35;
-  ctx.beginPath(); ctx.arc(0, 0, 150, a0, a0 + Math.PI*1.3); ctx.stroke();
-  ctx.strokeStyle = '#3aa0ff';
-  ctx.beginPath(); ctx.arc(0, 0, 190, -a0*1.3, -a0*1.3 + Math.PI*0.7); ctx.stroke();
-
-  ctx.shadowBlur = 0;
-  ctx.fillStyle = '#2de28a';
-  ctx.beginPath(); ctx.roundRect(-46, -42, 92, 84, 14); ctx.fill();
-  ctx.fillStyle = '#04140c';
-  ctx.beginPath(); ctx.arc(-23,-14,8,0,Math.PI*2); ctx.fill();
-  ctx.beginPath(); ctx.arc(23,-14,8,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(0, 0, 300, a0, a0 + Math.PI*1.1); ctx.stroke();
   ctx.restore();
-
-  /* 停在 62% 的进度条 + 一直转的小点 */
+  ctx.save();
+  ctx.shadowColor = '#3ddc84'; ctx.shadowBlur = 22;
+  drawAndroidRobot(ctx, cx, cy, 2.4, '#3ddc84');
+  ctx.restore();
+  /* 进度条停在 62% */
   const barY = H*0.80, bw = W*0.62, bx = (W-bw)/2;
-  ctx.fillStyle = 'rgba(60,100,140,.35)';
+  ctx.fillStyle = 'rgba(61,220,132,.25)';
   ctx.fillRect(bx, barY, bw, 8);
-  ctx.fillStyle = '#2de28a';
+  ctx.fillStyle = '#3ddc84';
   ctx.fillRect(bx, barY, bw * 0.62, 8);
-
-  ctx.fillStyle = '#4a8a6e';
-  ctx.font = '18px monospace';
+  /* 底部红字 */
   ctx.textAlign = 'center';
-  ctx.fillText('Android 14  ·  booting  (stuck)', W/2, barY + 46);
-
-  /* 底部说明 */
-  ctx.fillStyle = 'rgba(255,255,255,.5)';
-  ctx.font = '500 30px Roboto,"Noto Sans SC",sans-serif';
-  ctx.fillText('卡在开机动画 —— /data 解密 / 服务拒绝 / zygote 挂了', W/2, H - 150);
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = '#ff3b3b';
+  ctx.font = '700 44px Roboto,"Noto Sans SC",sans-serif';
+  ctx.fillText('卡在开机动画 — /data 解密 / 服务拒绝 / zygote 挂了', cx, H - 150);
 }
-
-/* bootloop：屏幕在 logo 之间来回闪 */
+/* bootloop：每 1.6 秒在 [logo] 和 [黑] 之间闪 */
 function drawBootloop(ctx){
-  /* 每 1.6 秒一个周期：0-0.9 亮 logo，0.9-1.6 黑屏 */
   const period = 1.6;
   const t = animT % period;
   if (t < 0.9){
     drawLogo(ctx);
-    ctx.fillStyle = 'rgba(0,0,0,.5)';
-    ctx.fillRect(0, H*0.80, W, 200);
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, H*0.76, W, 240);
     ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
     ctx.fillStyle = '#ff3b3b';
-    ctx.font = '700 36px Roboto,"Noto Sans SC",sans-serif';
-    ctx.fillText('BOOTLOOP — 反复重启中', W/2, H*0.86);
-    ctx.fillStyle = 'rgba(255,255,255,.65)';
-    ctx.font = '400 26px Roboto,"Noto Sans SC",sans-serif';
-    ctx.fillText(`第 ${Math.floor(animT / period) + 1} 次重启`, W/2, H*0.90);
+    ctx.font = '700 52px Roboto,"Noto Sans SC",sans-serif';
+    ctx.fillText('BOOTLOOP — 反复重启中', W/2, H*0.83);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '600 40px Roboto,"Noto Sans SC",sans-serif';
+    ctx.fillText(`第 ${Math.floor(animT / period) + 1} 次重启`, W/2, H*0.885);
   } else {
     drawBlack(ctx);
   }
 }
-
-/* dm-verity / 系统分区校验失败 */
+/* dm-verity / 系统分区校验失败（只红/白） */
 function drawVerity(ctx){
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
-
   ctx.textAlign = 'center';
   ctx.textBaseline = 'alphabetic';
-
   ctx.save();
-  ctx.shadowColor = 'rgba(255,80,80,.8)';
+  ctx.shadowColor = 'rgba(255,60,60,.85)';
   ctx.shadowBlur = 26;
   ctx.fillStyle = '#ff3b3b';
-  ctx.font = '700 52px Roboto,"Noto Sans SC",sans-serif';
-  ctx.fillText('dm-verity 校验失败', W/2, H*0.40);
+  ctx.font = '800 64px Roboto,"Noto Sans SC",sans-serif';
+  ctx.fillText('dm-verity 校验失败', W/2, H*0.38);
   ctx.restore();
-
-  ctx.fillStyle = '#fff';
-  ctx.font = '500 34px Roboto,"Noto Sans SC",sans-serif';
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '600 46px Roboto,"Noto Sans SC",sans-serif';
   ctx.fillText('/system 哈希树不匹配 — 系统分区被改过', W/2, H*0.47);
-
-  ctx.fillStyle = 'rgba(255,255,255,.72)';
-  ctx.font = '400 28px ui-monospace,Menlo,Consolas,monospace';
-  ctx.fillText('verity: device-mapper target corrupted', W/2, H*0.53);
-  ctx.fillText('init: refusing to mount corrupt rootfs', W/2, H*0.56);
-
-  ctx.fillStyle = '#ff9d9d';
-  ctx.font = '500 32px Roboto,"Noto Sans SC",sans-serif';
-  ctx.fillText('重新挂载 /system 让 dm-verity 重新校验', W/2, H*0.64);
+  ctx.fillText('verity: device-mapper target corrupted', W/2, H*0.535);
+  ctx.fillText('init: refusing to mount corrupt rootfs', W/2, H*0.585);
+  ctx.fillStyle = '#ff3b3b';
+  ctx.font = '700 46px Roboto,"Noto Sans SC",sans-serif';
+  ctx.fillText('重新挂载 /system 让 dm-verity 重新校验', W/2, H*0.68);
 }
-
-/* 硬件烧毁：PMIC 冒烟 */
+/* 硬件烧毁：PMIC 冒烟（只红/白） */
 function drawDeath(ctx){
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
-
-  /* 一点烟 / 热的感觉 */
   const t = animT;
   const g = ctx.createRadialGradient(W/2, H*0.5, 60, W/2, H*0.5, 720);
   const a = 0.14 + 0.06 * Math.sin(t * 2.2);
@@ -56188,31 +56118,25 @@ function drawDeath(ctx){
   g.addColorStop(0.6, `rgba(120,30,10,${a * 0.5})`);
   g.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-
   ctx.textAlign = 'center';
   ctx.textBaseline = 'alphabetic';
-
   ctx.save();
   ctx.shadowColor = 'rgba(255,70,40,.9)';
   ctx.shadowBlur = 34;
   ctx.fillStyle = '#ff5a3c';
-  ctx.font = '700 62px Roboto,"Noto Sans SC",sans-serif';
-  ctx.fillText('PMIC 烧了', W/2, H*0.42);
+  ctx.font = '800 86px Roboto,"Noto Sans SC",sans-serif';
+  ctx.fillText('PMIC 烧了', W/2, H*0.40);
   ctx.restore();
-
-  ctx.fillStyle = '#fff';
-  ctx.font = '500 36px Roboto,"Noto Sans SC",sans-serif';
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '600 50px Roboto,"Noto Sans SC",sans-serif';
   ctx.fillText('电源轨短路 · 过流保护 (OCP) 触发', W/2, H*0.49);
-
-  ctx.fillStyle = 'rgba(255,255,255,.7)';
-  ctx.font = '400 30px Roboto,"Noto Sans SC",sans-serif';
-  ctx.fillText('VDD_CORE 对地短路，电流 > 3.2 A', W/2, H*0.55);
-  ctx.fillText('芯片结温 118 ℃ —— 硬件物理损坏', W/2, H*0.59);
-  ctx.fillText('软件救不回来了，只能换一台机器重来', W/2, H*0.63);
-
-  ctx.fillStyle = 'rgba(255,255,255,.45)';
-  ctx.font = '400 26px ui-monospace,Menlo,Consolas,monospace';
-  ctx.fillText('// no rescue — click 「重来」', W/2, H*0.72);
+  ctx.font = '500 44px Roboto,"Noto Sans SC",sans-serif';
+  ctx.fillText('VDD_CORE 对地短路，电流 > 3.2 A', W/2, H*0.555);
+  ctx.fillText('芯片结温 118 ℃ —— 硬件物理损坏', W/2, H*0.605);
+  ctx.fillText('软件救不回来了，只能换一台机器重来', W/2, H*0.655);
+  ctx.fillStyle = '#ff3b3b';
+  ctx.font = '700 44px Roboto,"Noto Sans SC",sans-serif';
+  ctx.fillText('只能点「重来」', W/2, H*0.76);
 }
 
 /* ---------- 锁屏键盘点击区域 ----------
@@ -56363,16 +56287,16 @@ const FAULTS = [
     phase: 2,
     prob: 1.0,
     blocking: true,
-    title: 'AVB 校验失败（bootloader 已解锁）',
-    detail: 'AVB 2.0 / verified boot 校验没过。设备 bootloader 处于 unlocked 状态，' +
-            '所以屏幕上是红色 ! 和提示文字，告诉你去其它设备打开 g.co/ABH。',
+    title: 'AVB 校验失败',
+    detail: 'AVB 2.0 / verified boot 校验没过 — 镜像哈希 / 签名链对不上。' +
+            '屏幕上是红色三角 ! 和「设备已损坏」白字，并提示去其它设备打开 g.co/ABH。',
     fix: 'avb_verify',
     fixTip: '重新校验一次即可（校验链里有镜像被改过）：avb_verify',
     screen: 'redavb',
     log: [
       '✗ BL3: AVB 2.0 校验失败 — vbmeta 摘要不匹配',
       '✗ BL3: verified boot: 哈希 / 签名链断裂',
-      '⚠ bootloader 已解锁 → 显示红色感叹号警告屏'
+      '⚠ AVB 校验未过 → 显示红色三角感叹号告警屏'
     ]
   },
   {
@@ -56414,8 +56338,8 @@ const FAULTS = [
     phase: 3,
     prob: 0.8,
     blocking: true,
-    title: 'kernel panic（内核崩溃）',
-    detail: '内核初始化时发生 panic —— 可能是内核镜像或设备树不匹配。',
+    title: 'kernel panic · No command',
+    detail: '内核初始化时崩溃—— 屏幕停在经典的 No command 画面（躺倒的安卓机器人 + 红色三角感叹号）。',
     fix: 'kernel_boot',
     fixTip: '用正确配置重新引导内核：kernel_boot',
     screen: 'panic',

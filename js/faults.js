@@ -121,16 +121,16 @@ export const FAULTS = [
     phase: 2,
     prob: 1.0,
     blocking: true,
-    title: 'AVB 校验失败（bootloader 已解锁）',
-    detail: 'AVB 2.0 / verified boot 校验没过。设备 bootloader 处于 unlocked 状态，' +
-            '所以屏幕上是红色 ! 和提示文字，告诉你去其它设备打开 g.co/ABH。',
+    title: 'AVB 校验失败',
+    detail: 'AVB 2.0 / verified boot 校验没过 — 镜像哈希 / 签名链对不上。' +
+            '屏幕上是红色三角 ! 和「设备已损坏」白字，并提示去其它设备打开 g.co/ABH。',
     fix: 'avb_verify',
     fixTip: '重新校验一次即可（校验链里有镜像被改过）：avb_verify',
     screen: 'redavb',
     log: [
       '✗ BL3: AVB 2.0 校验失败 — vbmeta 摘要不匹配',
       '✗ BL3: verified boot: 哈希 / 签名链断裂',
-      '⚠ bootloader 已解锁 → 显示红色感叹号警告屏'
+      '⚠ AVB 校验未过 → 显示红色三角感叹号告警屏'
     ]
   },
   {
@@ -172,8 +172,8 @@ export const FAULTS = [
     phase: 3,
     prob: 0.8,
     blocking: true,
-    title: 'kernel panic（内核崩溃）',
-    detail: '内核初始化时发生 panic —— 可能是内核镜像或设备树不匹配。',
+    title: 'kernel panic · No command',
+    detail: '内核初始化时崩溃—— 屏幕停在经典的 No command 画面（躺倒的安卓机器人 + 红色三角感叹号）。',
     fix: 'kernel_boot',
     fixTip: '用正确配置重新引导内核：kernel_boot',
     screen: 'panic',
