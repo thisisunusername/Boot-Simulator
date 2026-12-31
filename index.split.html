@@ -125,6 +125,13 @@
         <div id="themePreview"></div>
         <span id="themeColorHex"></span>
       </div>
+      <div class="tpHex">
+        <input id="themeHexIn" class="tpHexIn" type="text" inputmode="latin"
+               spellcheck="false" autocomplete="off" maxlength="12"
+               placeholder="手动 Hex（如 6750A4，不带 #）">
+        <button id="themeHexApply" class="tpHexBtn">应用</button>
+      </div>
+      <div id="themeHexMsg" class="tpHexMsg"></div>
       <div class="tpLabel">种子色（整套配色由它派生）</div>
       <div id="themeGrid"></div>
     </div>
@@ -192,6 +199,15 @@
     </div>
   </div>
 
+  <!-- ================= GM 调试菜单 ================= -->
+  <div id="gmPanel" class="hidden">
+    <div class="gmHead">
+      <b>GM · 调试菜单</b>
+      <button id="gmClose">收起 ✕</button>
+    </div>
+    <div id="gmBody"></div>
+    <div id="gmFps" style="display:none"></div>
+  </div>
   <div id="toast"></div>
 </div>
 

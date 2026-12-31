@@ -12,6 +12,8 @@ import { getHints, allHintPages } from './hints.js';
 import * as TM from './theme.js';
 import * as SCORE from './scores.js';
 import * as FLT from './faults.js';
+import * as GM  from './gm.js';
+import { enableAllPanelDrags } from './drag.js';
 
 
 /* =========================================================
@@ -56,6 +58,9 @@ function boot(){
   SCR.setScreenMode('off');
   drawScreenOff();
   refreshAll();
+  /* GM 调试菜单 + 通用面板拖拽 */
+  try { bindGM(); } catch (e) { console.error('[gm]', e); }
+  try { enableAllPanelDrags(); } catch (e) { console.error('[drag]', e); }
   /* printIntro() 推迟到玩家选完模式后（见 startGame） */
 }
 
@@ -136,10 +141,25 @@ function frame(){
   if (G.phase >= 4 && G.phase <= 7) {
     SCR.setBootProgress(Math.min(1, bootAnimProgress()));
   }
+  try { GM.gmFrame(dt); } catch (e) {}
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 
+/* =========================================================
+   GM 调试菜单绑定
+   ========================================================= */
+function bindGM(){
+  const cl = $('gmClose');
+  if (cl) cl.addEventListener('click', () => GM.gmClose());
+  /* 主题 Hex 输入里的暗号 → 打开 GM */
+  try { TM.themeSetGmHook(() => GM.gmOpen()); } catch (e) {}
+  /* console 里也能开 */
+  try { window.__gmOpen = () => GM.gmOpen(); } catch (e) {}
+  try { window.__setPowerLight = setPowerLight; } catch (e) {}
+  /* 拖动后再次绑定（因为 gmPanel 是动态渲染） */
+  try { enableAllPanelDrags(); } catch (e) {}
+}
 window.ThemeUI = ThemeUI;
 
 function bootAnimProgress(){
@@ -339,6 +359,7 @@ let viewBtnActive = 'btnFront';
 function markViewBtn(id){
   ['btnFront','btnBack'].forEach(b => $(b).classList.toggle('on', b === id));
   viewBtnActive = id;
+  try { window.__viewFace = (id === 'btnBack') ? 'back' : 'front'; } catch (e) {}
 }
 
 /* =========================================================

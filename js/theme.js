@@ -137,6 +137,7 @@ export function themePalette(){
 }
 /* 当前选中色的十六进制 */
 export function themeColorHex(){
+  if (THEME.customHex) return THEME.customHex;
   const p = themePalette();
   let i = THEME.color;
   if (isNaN(i) || i < 0 || i >= p.length) i = 108;
@@ -155,13 +156,14 @@ export function themeLoad(){
         if (o.style === 'material' || o.style === 'classic') THEME.style = o.style;
         const c = parseInt(o.color, 10);
         if (!isNaN(c) && c >= 0 && c < 256) THEME.color = c;
+        if (o.customHex && /^#[0-9a-fA-F]{6}$/.test(o.customHex)) THEME.customHex = o.customHex;
       }
     } catch (e) {}
   }
   return THEME;
 }
 export function themeSave(){
-  const raw = JSON.stringify({ style: THEME.style, color: THEME.color });
+  const raw = JSON.stringify({ style: THEME.style, color: THEME.color, customHex: THEME.customHex || null });
   try { localStorage.setItem(THEME_KEY, raw); } catch (e) {}
   writeCookie(THEME_KEY, raw, 3650);
 }
@@ -224,12 +226,33 @@ export function themeSetColor(i){
   i = parseInt(i, 10);
   if (isNaN(i) || i < 0 || i >= 256) return;
   THEME.color = i;
+  THEME.customHex = null;
   themeSave();
   themeApply();
 }
+/* 手动 Hex 调色（不带 #）。输入 ZYN6767 为 GM 菜单暗号；其他任何非 Hex 都要校验拦住。 */
+export const GM_SECRET = 'ZYN6767';
+/* 返回 { ok:true, hex:'#RRGGBB' } 或 { ok:false, reason } 或 { gm:true } */
+export function themeParseHexInput(raw){
+  const v = String(raw == null ? '' : raw).trim().replace(/^#/, '').toUpperCase();
+  if (!v) return { ok:false, reason:'请输入 3/6 位 Hex（不带 #）' };
+  if (v === GM_SECRET) return { gm:true };
+  if (!/^[0-9A-F]+$/.test(v)) return { ok:false, reason:'只能输入 0-9 A-F' };
+  if (v.length === 3) return { ok:true, hex:'#' + v[0]+v[0]+v[1]+v[1]+v[2]+v[2] };
+  if (v.length === 6) return { ok:true, hex:'#' + v };
+  return { ok:false, reason:'长度必须是 3 或 6 位' };
+}
+export function themeSetHex(hex){
+  THEME.customHex = hex;
+  themeSave();
+  themeApply();
+  themeSyncUI();
+}
 export function themeReset(){
+
   THEME.style = 'material';
   THEME.color = 108;
+  THEME.customHex = null;
   themeSave();
   themeApply();
 }
@@ -314,5 +337,44 @@ export function themeBind(){
       if (e && e.stopPropagation) e.stopPropagation();
     });
   }
+  /* 手动 Hex 调色 + GM 暗号 */
+  try { themeBindHexInput(); } catch (e) {}
   themeSyncUI();
+}
+
+/* ---------- 手动 Hex 输入 与 GM 暗号 ----------
+   输入 ZYN6767 → 调 gmOpen()（由 main.js 通过 themeSetGmHook 注入）
+   其余非 Hex 值一律报错不应用。
+ */
+let _gmOpenHook = null;
+export function themeSetGmHook(fn){ _gmOpenHook = fn; }
+export function themeBindHexInput(){
+  const inp = document.getElementById('themeHexIn');
+  const btn = document.getElementById('themeHexApply');
+  const msg = document.getElementById('themeHexMsg');
+  if (!inp || !btn || inp.__hexBound) return;
+  inp.__hexBound = true;
+  const say = (txt, ok) => {
+    if (!msg) return;
+    msg.textContent = txt || '';
+    msg.className = 'tpHexMsg' + (ok ? ' ok' : '');
+  };
+  const apply = () => {
+    const raw = inp.value;
+    const r = themeParseHexInput(raw);
+    if (r.gm){
+      /* 暗号：触发 GM 菜单 */
+      inp.value = '';
+      say('', false);
+      if (typeof _gmOpenHook === 'function') _gmOpenHook();
+      else if (typeof window !== 'undefined' && window.__gmOpen) window.__gmOpen();
+      return;
+    }
+    if (!r.ok){ say(r.reason || '输入不合法', false); return; }
+    themeSetHex(r.hex);
+    say('已应用 ' + r.hex.toUpperCase(), true);
+  };
+  btn.addEventListener('click', apply);
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); apply(); } });
+  inp.addEventListener('input', () => { say('', false); });
 }

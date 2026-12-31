@@ -530,3 +530,89 @@ export function completionCandidates(prefix){
   }
   return out.slice(0, 12);
 }
+/* =========================================================
+   GM 自动模式：按阶段给出「尚未完成的第一条命令」
+   ========================================================= */
+/* 返回 [ {ok, cmd} ... ] —— 顺序与提示面板一致 */
+export function stageTodoCmds(phase){
+  const out = [];
+  const add = (ok, cmd) => out.push({ ok: !!ok, cmd });
+  const G = S.G;
+  if (phase === 0){
+    for (const p of S.POWER_PARTS) add(G.powered[p.id], 'power_on ' + p.id);
+  } else if (phase === 1){
+    add(G.bootrom.init, 'bootrom_init');
+    add(G.bootrom.loaded, 'bootrom_load bl1');
+    add(G.bootrom.verified, 'bootrom_verify');
+    add(G.bootrom.tee, 'tee_init');
+    add(G.bootrom.ok, 'bootrom_jump');
+  } else if (phase === 2){
+    add(G.bl.bl1, 'bl1_init');
+    add(G.bl.bl2, 'bl2_dram');
+    add(G.bl.bl3, 'bl3_display');
+    add(G.bl.slot, 'slot_select _a');
+    add(G.bl.avb, 'avb_verify');
+    add(G.bl.kernel && G.bl.dtb && G.bl.initramfs && G.bl.cmdline, 'boot_auto');
+    add(G.bl.cmdline, 'boot');
+  } else if (phase === 3){
+    add(G.kernel.ok, 'kernel_boot');
+    add(G.kernel.dtb, 'kernel_parse_dtb');
+    add(G.kernel.proc, 'kernel_mount_pseudo');
+    add(G.kernel.selinux, 'kernel_selinux_init');
+    add(G.kernel.initramfs, 'kernel_mount_initramfs');
+    add(G.kernel.execInit, 'exec_init');
+  } else if (phase === 4){
+    add(G.fs.super, 'super_setup');
+    for (const m of ['/system','/vendor','/product','/system_ext','/odm','/metadata','/mnt/vendor/persist','/mnt/cache'])
+      add(G.fs.mounted[m], 'mount ' + m);
+    add(G.fs.deKey, 'fbe_de_key');
+    add(G.fs.deUnlocked, 'fbe_mount_de');
+    add(G.fs.mounted['/data'], 'mount userdata /data');
+    for (const s of S.SYMLINKS) add(G.fs.symlinks[s.at], 'ln -s ' + s.link + ' ' + s.at);
+    add(G.fs.apex, 'apex_activate');
+    add(G._switchedRoot, 'switch_root');
+  } else if (phase === 5){
+    add(G.init.selinux, 'selinux_setup');
+    add(G.init.secondStage, 'second_stage');
+    for (const r of S.RC_FILES) add(G.init.rcLoaded[r.f], 'rc_load ' + r.f);
+    for (const sv of S.NATIVE_SERVICES) add(G.init.services[sv.s], 'start ' + sv.s);
+  } else if (phase === 6){
+    add(G.zygote.ok, 'zygote_start');
+    add(G.zygote.art, 'zygote_init_art');
+    add(G.zygote.preload, 'zygote_preload');
+    add(G.zygote.forked, 'zygote_fork_systemserver');
+  } else if (phase === 7){
+    add(G.systemserver.ok, 'systemserver_main');
+    for (const b of S.BOOTSTRAP_SERVICES) add(G.systemserver.bootstrap[b.s], 'start-service ' + b.a);
+    for (const c of S.CORE_SERVICES) add(G.systemserver.core[c.s], 'start-service ' + c.a);
+    add(G.bootCompleted, 'boot_completed');
+  } else if (phase === 8){
+    add(G.sysui.ok, 'systemui_start');
+    for (const p of S.SYSTEM_UI_PARTS) add(G.sysui.parts[p], 'systemui_part ' + p);
+    add(G.sysui.launcher, 'launcher_start');
+    for (const a of S.SYSTEM_APPS) add(G.sysui.apps[a], 'app_start ' + a);
+  } else if (phase === 9){
+    add(G.unlocked, 'unlock 123456');
+  }
+  return out;
+}
+
+/* 自动模式用：执行一条该阶段「尚未完成」的命令；返回 true 表示做了一步 */
+export function autoNext(){
+  const G = S.G;
+  /* 有未修复的故障 → 尝试修复命令 */
+  if (FLT.activeFault()){
+    const f = FLT.activeFault();
+    if (f.fix) { execCommand(f.fix); return true; }
+    return false;
+  }
+  const phase = Math.max(0, G.phase);
+  const todo = stageTodoCmds(phase);
+  const next = todo.find(x => !x.ok);
+  if (next){ execCommand(next.cmd); return true; }
+  /* 本阶段都做完了 → 推到下一阶段 */
+  if (phase < 9){
+    try { setPhase(phase + 1); return true; } catch(e){ return false; }
+  }
+  return false;
+}

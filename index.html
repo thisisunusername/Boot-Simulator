@@ -1201,6 +1201,112 @@ html[data-theme='material'] .tpBody{ height:calc(var(--panel-h) - var(--tp-heigh
   #faultBar .fb-again{ padding:7px 14px; font-size:11.5px; }
 }
 
+/* =========================================================
+   14. 主题面板：手动 Hex 输入
+   ========================================================= */
+.tpHex{ display:flex; gap:8px; margin-top:8px; align-items:center; }
+.tpHexIn{
+  flex:1; min-width:0; height:36px; padding:0 12px;
+  border-radius:12px; border:1px solid var(--m3-outline);
+  background:var(--m3-surface-2); color:var(--m3-on-surface);
+  font-size:13px; font-family:ui-monospace,Menlo,Consolas,monospace;
+  letter-spacing:.5px; outline:none;
+}
+.tpHexIn::placeholder{ color:var(--m3-on-surface-var); opacity:.65; }
+.tpHexIn:focus{ border-color:var(--m3-primary); }
+.tpHexBtn{
+  height:36px; padding:0 16px; border-radius:12px; border:none;
+  background:var(--m3-primary); color:var(--m3-on-primary);
+  font-size:13px; font-weight:600; cursor:pointer;
+}
+.tpHexMsg{ min-height:16px; margin-top:6px; font-size:11.5px; color:var(--m3-error); }
+.tpHexMsg.ok{ color:var(--m3-success); }
+
+/* =========================================================
+   15. GM 调试菜单（仿 efsrepo 的 cheatPanel）
+   ========================================================= */
+#gmPanel{
+  position:absolute; left:50%; top:70px; transform:translateX(-50%);
+  width:min(360px, 92vw); max-height:74vh; overflow-y:auto;
+  z-index:96; border-radius:20px;
+  background:var(--m3-surface-2);
+  border:1px solid var(--m3-error);
+  box-shadow:0 14px 44px rgba(0,0,0,.7);
+  color:var(--m3-on-surface);
+  animation:gmIn .18s cubic-bezier(.2,0,0,1);
+}
+#gmPanel.hidden{ display:none; }
+@keyframes gmIn{ from{ opacity:0; transform:translateX(-50%) translateY(-8px) scale(.97); } }
+.gmHead{
+  display:flex; align-items:center; justify-content:space-between;
+  padding:10px 14px; border-radius:19px 19px 0 0;
+  background:var(--m3-error-container); color:var(--m3-on-error-container);
+  cursor:move; touch-action:none; user-select:none;
+}
+.gmHead b{ font-size:13px; letter-spacing:1px; }
+#gmClose{
+  border:1px solid var(--m3-error); background:transparent;
+  color:var(--m3-on-error-container); border-radius:10px;
+  padding:6px 12px; font-size:12px; cursor:pointer;
+}
+#gmBody{ padding:8px 12px 14px; }
+.gmsec{
+  margin:12px 0 6px; font-size:11px; letter-spacing:1px;
+  color:var(--m3-error); font-weight:700;
+}
+.gmGrid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(74px,1fr)); gap:6px; }
+.gmGrid button{
+  padding:8px 6px; border-radius:10px; font-size:12px; cursor:pointer;
+  border:1px solid var(--m3-outline); background:var(--m3-surface-3);
+  color:var(--m3-on-surface);
+}
+.gmGrid button:active{ background:var(--m3-surface-4); }
+.gmRow{
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+  padding:6px 0; font-size:12.5px;
+  border-bottom:1px solid rgba(255,255,255,.06);
+}
+.gmRow input.gmInp{
+  width:82px; height:30px; padding:0 8px; border-radius:8px;
+  border:1px solid var(--m3-outline); background:var(--m3-surface);
+  color:var(--m3-on-surface); font-size:12px;
+}
+.gmApply{
+  margin-left:6px; padding:5px 10px; border-radius:8px; font-size:11.5px;
+  border:1px solid var(--m3-primary); background:var(--m3-primary-container);
+  color:var(--m3-on-primary-container); cursor:pointer;
+}
+.gmToggle{
+  padding:5px 14px; border-radius:999px; font-size:11.5px; cursor:pointer;
+  border:1px solid var(--m3-outline); background:var(--m3-surface-3);
+  color:var(--m3-on-surface);
+}
+.gmToggle.on{
+  background:var(--m3-success); border-color:var(--m3-success);
+  color:var(--m3-on-success);
+}
+.gmDanger{
+  padding:5px 12px; border-radius:8px; font-size:11.5px; cursor:pointer;
+  border:1px solid var(--m3-error); background:var(--m3-error-container);
+  color:var(--m3-on-error-container);
+}
+#gmFps{
+  margin:0 12px 12px; padding:8px 10px; border-radius:10px;
+  background:var(--m3-surface); color:var(--m3-primary);
+  font-size:11.5px; font-family:ui-monospace,Menlo,Consolas,monospace;
+}
+
+/* 拖动中的面板：抬高一点、不再响应内部 · 光标改为 move */
+[dragging], .dragging{ cursor:grabbing !important; user-select:none; }
+
+/* 小屏 */
+@media (max-width:680px){
+  #gmPanel{ width:calc(100% - 20px); top:56px; max-height:70vh; }
+  .gmGrid{ grid-template-columns:repeat(auto-fill,minmax(64px,1fr)); }
+  .tpHexIn{ height:32px; font-size:12px; }
+  .tpHexBtn{ height:32px; padding:0 12px; font-size:12px; }
+}
+
 </style>
 </head>
 <body>
@@ -1321,6 +1427,13 @@ html[data-theme='material'] .tpBody{ height:calc(var(--panel-h) - var(--tp-heigh
         <div id="themePreview"></div>
         <span id="themeColorHex"></span>
       </div>
+      <div class="tpHex">
+        <input id="themeHexIn" class="tpHexIn" type="text" inputmode="latin"
+               spellcheck="false" autocomplete="off" maxlength="12"
+               placeholder="手动 Hex（如 6750A4，不带 #）">
+        <button id="themeHexApply" class="tpHexBtn">应用</button>
+      </div>
+      <div id="themeHexMsg" class="tpHexMsg"></div>
       <div class="tpLabel">种子色（整套配色由它派生）</div>
       <div id="themeGrid"></div>
     </div>
@@ -1388,6 +1501,15 @@ html[data-theme='material'] .tpBody{ height:calc(var(--panel-h) - var(--tp-heigh
     </div>
   </div>
 
+  <!-- ================= GM 调试菜单 ================= -->
+  <div id="gmPanel" class="hidden">
+    <div class="gmHead">
+      <b>GM · 调试菜单</b>
+      <button id="gmClose">收起 ✕</button>
+    </div>
+    <div id="gmBody"></div>
+    <div id="gmFps" style="display:none"></div>
+  </div>
   <div id="toast"></div>
 </div>
 
@@ -56206,6 +56328,11 @@ const MODES = {
 };
 
 const MODE = { id: 'normal' };
+/* GM 调试覆盖：rateOverride = 覆盖概率(0..1) / ignore = 无视故障 */
+const GM_OVR = { rate: null, ignore: false };
+function setRateOverride(v){ GM_OVR.rate = (v == null) ? null : Math.max(0, Math.min(1, v)); }
+function setIgnore(on){ GM_OVR.ignore = !!on; }
+
 
 function modeDef(){
   return MODES[MODE.id] || MODES.normal;
@@ -56506,7 +56633,9 @@ function faultById(id){
    返回 true = 中招了（调用方应该不要再 setPhase 下一阶段） */
 function rollOnPhaseDone(phase, ctx){
   const m = modeDef();
-  if (m.rate <= 0) return false;                 /* Normal：永不触发 */
+  if (GM_OVR.ignore) return false;               /* GM：无视故障 */
+  const rate = (GM_OVR.rate == null) ? m.rate : GM_OVR.rate;
+  if (rate <= 0) return false;                 /* Normal：永不触发 */
   if (F.active) return false;                    /* 已经有一个没修好 */
   if (F.history.length >= m.maxFaults) return false;
 
@@ -56514,7 +56643,7 @@ function rollOnPhaseDone(phase, ctx){
   const pool = FAULTS.filter(f => f.phase === phase && !F.fired.includes(f.id));
   if (!pool.length) return false;
 
-  if (Math.random() > m.rate) return false;
+  if (Math.random() > rate) return false;
 
   /* 按权重抽一个 */
   const total = pool.reduce((a, b) => a + (b.prob || 1), 0);
@@ -56573,7 +56702,7 @@ function faultSummary(fault){
   };
 }
 
-return { MODES, MODE, modeDef, isHard, setMode, FAULTS, F, resetFaults, faultActive, activeFault, faultCount, faultById, rollOnPhaseDone, fire, clearActive, canFix, faultSummary };
+return { MODES, MODE, GM_OVR, setRateOverride, setIgnore, modeDef, isHard, setMode, FAULTS, F, resetFaults, faultActive, activeFault, faultCount, faultById, rollOnPhaseDone, fire, clearActive, canFix, faultSummary };
 
 })();
 
@@ -56836,6 +56965,7 @@ function themePalette(){
 }
 /* 当前选中色的十六进制 */
 function themeColorHex(){
+  if (THEME.customHex) return THEME.customHex;
   const p = themePalette();
   let i = THEME.color;
   if (isNaN(i) || i < 0 || i >= p.length) i = 108;
@@ -56854,13 +56984,14 @@ function themeLoad(){
         if (o.style === 'material' || o.style === 'classic') THEME.style = o.style;
         const c = parseInt(o.color, 10);
         if (!isNaN(c) && c >= 0 && c < 256) THEME.color = c;
+        if (o.customHex && /^#[0-9a-fA-F]{6}$/.test(o.customHex)) THEME.customHex = o.customHex;
       }
     } catch (e) {}
   }
   return THEME;
 }
 function themeSave(){
-  const raw = JSON.stringify({ style: THEME.style, color: THEME.color });
+  const raw = JSON.stringify({ style: THEME.style, color: THEME.color, customHex: THEME.customHex || null });
   try { localStorage.setItem(THEME_KEY, raw); } catch (e) {}
   writeCookie(THEME_KEY, raw, 3650);
 }
@@ -56923,12 +57054,33 @@ function themeSetColor(i){
   i = parseInt(i, 10);
   if (isNaN(i) || i < 0 || i >= 256) return;
   THEME.color = i;
+  THEME.customHex = null;
   themeSave();
   themeApply();
 }
+/* 手动 Hex 调色（不带 #）。输入 ZYN6767 为 GM 菜单暗号；其他任何非 Hex 都要校验拦住。 */
+const GM_SECRET = 'ZYN6767';
+/* 返回 { ok:true, hex:'#RRGGBB' } 或 { ok:false, reason } 或 { gm:true } */
+function themeParseHexInput(raw){
+  const v = String(raw == null ? '' : raw).trim().replace(/^#/, '').toUpperCase();
+  if (!v) return { ok:false, reason:'请输入 3/6 位 Hex（不带 #）' };
+  if (v === GM_SECRET) return { gm:true };
+  if (!/^[0-9A-F]+$/.test(v)) return { ok:false, reason:'只能输入 0-9 A-F' };
+  if (v.length === 3) return { ok:true, hex:'#' + v[0]+v[0]+v[1]+v[1]+v[2]+v[2] };
+  if (v.length === 6) return { ok:true, hex:'#' + v };
+  return { ok:false, reason:'长度必须是 3 或 6 位' };
+}
+function themeSetHex(hex){
+  THEME.customHex = hex;
+  themeSave();
+  themeApply();
+  themeSyncUI();
+}
 function themeReset(){
+
   THEME.style = 'material';
   THEME.color = 108;
+  THEME.customHex = null;
   themeSave();
   themeApply();
 }
@@ -57013,11 +57165,50 @@ function themeBind(){
       if (e && e.stopPropagation) e.stopPropagation();
     });
   }
+  /* 手动 Hex 调色 + GM 暗号 */
+  try { themeBindHexInput(); } catch (e) {}
   themeSyncUI();
 }
 
+/* ---------- 手动 Hex 输入 与 GM 暗号 ----------
+   输入 ZYN6767 → 调 gmOpen()（由 main.js 通过 themeSetGmHook 注入）
+   其余非 Hex 值一律报错不应用。
+ */
+let _gmOpenHook = null;
+function themeSetGmHook(fn){ _gmOpenHook = fn; }
+function themeBindHexInput(){
+  const inp = document.getElementById('themeHexIn');
+  const btn = document.getElementById('themeHexApply');
+  const msg = document.getElementById('themeHexMsg');
+  if (!inp || !btn || inp.__hexBound) return;
+  inp.__hexBound = true;
+  const say = (txt, ok) => {
+    if (!msg) return;
+    msg.textContent = txt || '';
+    msg.className = 'tpHexMsg' + (ok ? ' ok' : '');
+  };
+  const apply = () => {
+    const raw = inp.value;
+    const r = themeParseHexInput(raw);
+    if (r.gm){
+      /* 暗号：触发 GM 菜单 */
+      inp.value = '';
+      say('', false);
+      if (typeof _gmOpenHook === 'function') _gmOpenHook();
+      else if (typeof window !== 'undefined' && window.__gmOpen) window.__gmOpen();
+      return;
+    }
+    if (!r.ok){ say(r.reason || '输入不合法', false); return; }
+    themeSetHex(r.hex);
+    say('已应用 ' + r.hex.toUpperCase(), true);
+  };
+  btn.addEventListener('click', apply);
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); apply(); } });
+  inp.addEventListener('input', () => { say('', false); });
+}
 
-return { THEME, themeHexToRgb, themeRgbToHex, themeHue, themeSat, themeHsl, themeTone, themeBuildTokens, themePalette, themeColorHex, themeLoad, themeSave, themeApply, themeStyleName, themeSetStyle, themeSetColor, themeReset, themeOpenPanel, themeClosePanel, themeRenderGrid, themeSyncUI, themeBind };
+
+return { THEME, themeHexToRgb, themeRgbToHex, themeHue, themeSat, themeHsl, themeTone, themeBuildTokens, themePalette, themeColorHex, themeLoad, themeSave, themeApply, themeStyleName, themeSetStyle, themeSetColor, GM_SECRET, themeParseHexInput, themeSetHex, themeReset, themeOpenPanel, themeClosePanel, themeRenderGrid, themeSyncUI, themeBind, themeSetGmHook, themeBindHexInput };
 
 })();
 
@@ -58294,16 +58485,658 @@ function completionCandidates(prefix){
   }
   return out.slice(0, 12);
 }
+/* =========================================================
+   GM 自动模式：按阶段给出「尚未完成的第一条命令」
+   ========================================================= */
+/* 返回 [ {ok, cmd} ... ] —— 顺序与提示面板一致 */
+function stageTodoCmds(phase){
+  const out = [];
+  const add = (ok, cmd) => out.push({ ok: !!ok, cmd });
+  const G = S.G;
+  if (phase === 0){
+    for (const p of S.POWER_PARTS) add(G.powered[p.id], 'power_on ' + p.id);
+  } else if (phase === 1){
+    add(G.bootrom.init, 'bootrom_init');
+    add(G.bootrom.loaded, 'bootrom_load bl1');
+    add(G.bootrom.verified, 'bootrom_verify');
+    add(G.bootrom.tee, 'tee_init');
+    add(G.bootrom.ok, 'bootrom_jump');
+  } else if (phase === 2){
+    add(G.bl.bl1, 'bl1_init');
+    add(G.bl.bl2, 'bl2_dram');
+    add(G.bl.bl3, 'bl3_display');
+    add(G.bl.slot, 'slot_select _a');
+    add(G.bl.avb, 'avb_verify');
+    add(G.bl.kernel && G.bl.dtb && G.bl.initramfs && G.bl.cmdline, 'boot_auto');
+    add(G.bl.cmdline, 'boot');
+  } else if (phase === 3){
+    add(G.kernel.ok, 'kernel_boot');
+    add(G.kernel.dtb, 'kernel_parse_dtb');
+    add(G.kernel.proc, 'kernel_mount_pseudo');
+    add(G.kernel.selinux, 'kernel_selinux_init');
+    add(G.kernel.initramfs, 'kernel_mount_initramfs');
+    add(G.kernel.execInit, 'exec_init');
+  } else if (phase === 4){
+    add(G.fs.super, 'super_setup');
+    for (const m of ['/system','/vendor','/product','/system_ext','/odm','/metadata','/mnt/vendor/persist','/mnt/cache'])
+      add(G.fs.mounted[m], 'mount ' + m);
+    add(G.fs.deKey, 'fbe_de_key');
+    add(G.fs.deUnlocked, 'fbe_mount_de');
+    add(G.fs.mounted['/data'], 'mount userdata /data');
+    for (const s of S.SYMLINKS) add(G.fs.symlinks[s.at], 'ln -s ' + s.link + ' ' + s.at);
+    add(G.fs.apex, 'apex_activate');
+    add(G._switchedRoot, 'switch_root');
+  } else if (phase === 5){
+    add(G.init.selinux, 'selinux_setup');
+    add(G.init.secondStage, 'second_stage');
+    for (const r of S.RC_FILES) add(G.init.rcLoaded[r.f], 'rc_load ' + r.f);
+    for (const sv of S.NATIVE_SERVICES) add(G.init.services[sv.s], 'start ' + sv.s);
+  } else if (phase === 6){
+    add(G.zygote.ok, 'zygote_start');
+    add(G.zygote.art, 'zygote_init_art');
+    add(G.zygote.preload, 'zygote_preload');
+    add(G.zygote.forked, 'zygote_fork_systemserver');
+  } else if (phase === 7){
+    add(G.systemserver.ok, 'systemserver_main');
+    for (const b of S.BOOTSTRAP_SERVICES) add(G.systemserver.bootstrap[b.s], 'start-service ' + b.a);
+    for (const c of S.CORE_SERVICES) add(G.systemserver.core[c.s], 'start-service ' + c.a);
+    add(G.bootCompleted, 'boot_completed');
+  } else if (phase === 8){
+    add(G.sysui.ok, 'systemui_start');
+    for (const p of S.SYSTEM_UI_PARTS) add(G.sysui.parts[p], 'systemui_part ' + p);
+    add(G.sysui.launcher, 'launcher_start');
+    for (const a of S.SYSTEM_APPS) add(G.sysui.apps[a], 'app_start ' + a);
+  } else if (phase === 9){
+    add(G.unlocked, 'unlock 123456');
+  }
+  return out;
+}
 
-return { doUnlock, gc_startWinCountdown, execCommand, completionCandidates };
+/* 自动模式用：执行一条该阶段「尚未完成」的命令；返回 true 表示做了一步 */
+function autoNext(){
+  const G = S.G;
+  /* 有未修复的故障 → 尝试修复命令 */
+  if (FLT.activeFault()){
+    const f = FLT.activeFault();
+    if (f.fix) { execCommand(f.fix); return true; }
+    return false;
+  }
+  const phase = Math.max(0, G.phase);
+  const todo = stageTodoCmds(phase);
+  const next = todo.find(x => !x.ok);
+  if (next){ execCommand(next.cmd); return true; }
+  /* 本阶段都做完了 → 推到下一阶段 */
+  if (phase < 9){
+    try { setPhase(phase + 1); return true; } catch(e){ return false; }
+  }
+  return false;
+}
+
+
+return { doUnlock, gc_startWinCountdown, execCommand, completionCandidates, stageTodoCmds, autoNext };
 
 })(S, T, SCR, C, FLT);
 
+/* ======== drag.js ======== */
+const DRAG = (function(){
+
+/* =========================================================
+   drag.js — 全局面板 / 可拖控件拖动
+   目标：所有按钮 / 可关闭面板都能拖着走（需求）。
+   做法：
+     · 给面板元素挂 pointerdown；按下后先不进入拖动态。
+     · 移动到超过 6px 且方向允许，才真开始拖（改 left/top）。
+     · 如果只是短按（没移动）→ 保持原行为（按钮 click / 内部点击）。
+     · 一旦进入拖动，立即挂一个 capture 的 click 监听，吞掉这次 click
+       （免得拖完又触发按钮）。
+     · 按钮也作为可拖把手：按钮上按住拖也走同一套逻辑（阈值判定后可拖）。
+     · input/select/textarea 内部仍保留原生行为（选字 / 滑块）。
+   ========================================================= */
+function enablePanelDrag(el, opts){
+  if (!el || el.__dragBound) return;
+  el.__dragBound = true;
+  opts = opts || {};
+  let pending = false, active = false;
+  let sx = 0, sy = 0, ox = 0, oy = 0;
+  let moved = false;
+  const TH = 6;                      /* 拖动阈值 px */
+
+  function onDown(e){
+    /* 仅左键 / 触摸 */
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    /* 输入类控件不拖（选字 / 光标） */
+    const tn = (e.target && e.target.tagName) || '';
+    if (/INPUT|TEXTAREA|SELECT|OPTION/.test(tn)) return;
+    pending = true; active = false; moved = false;
+    sx = e.clientX; sy = e.clientY;
+    const r = el.getBoundingClientRect();
+    ox = r.left; oy = r.top;
+    /* 固定定位 */
+    el.style.left = r.left + 'px';
+    el.style.top  = r.top  + 'px';
+    el.style.right = 'auto';
+    el.style.bottom = 'auto';
+    if (el.style.transform) el.style.transform = 'none';
+    el.style.position = 'fixed';
+    el.classList.add('drag-ready');
+    if (e.pointerId !== undefined && el.setPointerCapture){
+      try { el.setPointerCapture(e.pointerId); } catch (err) {}
+    }
+  }
+  function onMove(e){
+    if (!pending) return;
+    const dx = e.clientX - sx, dy = e.clientY - sy;
+    if (!active){
+      if (Math.abs(dx) < TH && Math.abs(dy) < TH) return;   /* 未超阈值：不拖 */
+      active = true; moved = true;
+      el.classList.add('dragging');
+      el.style.zIndex = (parseInt(el.style.zIndex, 10) || 0) + 20 || 96;
+    }
+    let nx = ox + dx, ny = oy + dy;
+    const vw = window.innerWidth || 360, vh = window.innerHeight || 640;
+    nx = Math.max(-el.offsetWidth + 60, Math.min(vw - 60, nx));
+    ny = Math.max(0, Math.min(vh - 40, ny));
+    el.style.left = nx + 'px';
+    el.style.top  = ny + 'px';
+  }
+  function onUp(e){
+    if (!pending && !active) return;
+    pending = false;
+    el.classList.remove('drag-ready');
+    if (active){
+      active = false;
+      el.classList.remove('dragging');
+      /* 吞掉这一次 click（避免拖完误触按钮） */
+      const swallow = ev => { ev.stopPropagation(); ev.preventDefault(); };
+      el.addEventListener('click', swallow, true);
+      setTimeout(() => el.removeEventListener('click', swallow, true), 160);
+    }
+  }
+  el.addEventListener('pointerdown', onDown);
+  el.addEventListener('pointermove', onMove);
+  el.addEventListener('pointerup', onUp);
+  el.addEventListener('pointercancel', onUp);
+}
+
+/* 在 body 上做事件委托：以后新增的面板只要带 data-drag 即可拖 */
+let _delegated = false;
+function enableDelegatedDrag(){
+  if (_delegated) return;
+  _delegated = true;
+  const SEL = '#themePanel, #hintPanel, #pmicPanel, #winBox, #modalBox,\n               #faultBar, #gmPanel, #gmBall, #completion';
+  document.addEventListener('pointerdown', e => {
+    const t = e.target && e.target.closest ? e.target.closest(SEL) : null;
+    if (!t) return;
+    enablePanelDrag(t);
+  }, true);
+}
+
+function enableAllPanelDrags(){
+  const sel = ['#themePanel', '#hintPanel', '#pmicPanel', '#winBox', '#modalBox',
+               '#faultBar', '#gmPanel'];
+  for (const s of sel){
+    const el = document.querySelector(s);
+    if (el) enablePanelDrag(el);
+  }
+  /* 以后新增的面板也能用 */
+  enableDelegatedDrag();
+}
+
+
+return { enablePanelDrag, enableDelegatedDrag, enableAllPanelDrags };
+
+})();
+
+/* ======== gm.js ======== */
+const GM = (function(S, T, SCR, C, C2, FLT, SCORE, __dep7){
+const { setViewFace, VIEW } = __dep7;
+
+/* =========================================================
+   gm.js — GM 调试菜单（仿 /root/efsrepo 的 cheatPanel）
+   功能：
+     · 阶段跳转：直接跳 Stage 0–9，自动补齐该阶段之前的 state 与 3D 节点
+     · 自动模式：自动执行当前阶段正确命令（可停 / 单步）
+     · 故障注入：PMIC 缺轨 / AVB 校验失败 / dm-verity / data 解密 / zygote / bootloop
+     · 故障概率 / 无视故障（Hard 模式调试）
+     · 评分调试：改耗时 / 错命令数 / 强制 100 分 / 一键重置遗漏项
+     · 视图调试：屏幕面 / 主板面 / 重置视角 / 显示 Three.js FPS 与状态
+     · 成绩管理：查看 / 清空 / 导出 JSON
+   触发：主题面板里 Hex 调色框输入 ZYN6767（不带 #）
+   ========================================================= */
+/* import from ./state.js → 用命名空间对象访问 */
+/* import from ./terminal.js → 用命名空间对象访问 */
+/* import from ./screen.js → 用命名空间对象访问 */
+/* import from ./commands.js → 用命名空间对象访问 */
+/* import from ./commands2.js → 用命名空间对象访问 */
+/* import from ./faults.js → 用命名空间对象访问 */
+/* import from ./scores.js → 用命名空间对象访问 */
+/* import from ./model.js → 用命名空间对象访问 */
+/* 这块在 IIFE 里有命名空间，拿一下命令执行器 */
+const exec = (C2 && C2.execCommand) ? C2.execCommand : (s)=>{ T.print('GM: 命令执行器不可用: '+s, 'err'); };
+
+const GM = {
+  open: false,
+  auto: false,
+  autoTimer: 0,
+  step: false,
+  ignoreFault: false,
+  probOverride: null,     /* 0..1 覆盖 Hard 的概率；null=用默认 */
+  autoUsed: false,        /* 用过自动 / 跳阶段 → 不记成绩（仅提示） */
+  fps: 0,
+  showFps: false,
+  _fpsT: 0, _fpsN: 0
+};
+/* ---------- 面板开关 ---------- */
+function gmIsOpen(){ return GM.open; }
+function gmOpen(){
+  const p = document.getElementById('gmPanel');
+  if (!p) return;
+  GM.open = true;
+  p.classList.remove('hidden');
+  gmRender();
+}
+function gmClose(){
+  const p = document.getElementById('gmPanel');
+  if (!p) return;
+  GM.open = false;
+  p.classList.add('hidden');
+}
+function gmToggle(){
+  if (GM.open) gmClose(); else gmOpen();
+}
+
+/* ---------- 阶段跳转：自动补齐前面阶段 ---------- */
+/* 按 stage 号补齐所有前置状态（写完就能直接到那个阶段） */
+function gmGoto(stage){
+  stage = Math.max(0, Math.min(9, parseInt(stage, 10) || 0));
+  const G = S.G;
+  S.resetGame();
+  FLT.resetFaults();
+  GM.autoUsed = true;
+  G.started = true;
+  G.t0 = performance.now();
+
+  if (stage >= 1){
+    /* 阶段 0：全部电源轨供电 */
+    for (const p of S.POWER_PARTS) G.powered[p.id] = true;
+  }
+  if (stage >= 2){
+    /* BootROM 全部完成 */
+    G.bootrom = { ok:true, verified:true, tee:true, init:true, loaded:'bl1' };
+  }
+  if (stage >= 3){
+    /* Bootloader 全部完成（BL1→BL2→BL3, slot, avb, 启动命令行） */
+    G.bl = { bl1:true, bl2:true, bl3:true, slot:'_a', avb:true,
+             kernel:true, dtb:true, initramfs:true, cmdline:true };
+  }
+  if (stage >= 4){
+    /* Kernel 完成 */
+    G.kernel = { ok:true, proc:true, selinux:true, initramfs:true, execInit:true };
+  }
+  if (stage >= 5){
+    /* first_stage_init：super 解析 / 所有分区挂载 / DE 解锁 / 软链 / APEX / switch_root */
+    G.fs.super = true;
+    G.fs.mounted = {};
+    for (const p of S.PARTITIONS) G.fs.mounted[p.mp] = true;
+    G.fs.deKey = true; G.fs.deUnlocked = true; G.fs.key = 'de';
+    G.fs.symlinks = {};
+    for (const l of S.SYMLINKS) G.fs.symlinks[l.at] = true;
+    G.fs.apex = true; G.fs._ready = true;
+    G._switchedRoot = true;
+  }
+  if (stage >= 6){
+    /* second_stage_init：SELinux 策略 + rc 全加载 + native 服务全 start */
+    G.init.selinux = true;
+    G.init.secondStage = true;
+    G.init.rcLoaded = {};
+    for (const r of S.RC_FILES) G.init.rcLoaded[r.f] = true;
+    G.init.services = {};
+    for (const s of S.NATIVE_SERVICES) G.init.services[s.s] = true;
+  }
+  if (stage >= 7){
+    /* Zygote + ART */
+    G.zygote = { ok:true, art:true, forked:true };
+  }
+  if (stage >= 8){
+    /* SystemServer（bootstrap + core） */
+    G.systemserver.boot = {};
+    G.systemserver.ok = true;
+    G.systemserver.bootstrap = {};
+    for (const s of S.BOOTSTRAP_SERVICES) G.systemserver.bootstrap[s.s] = true;
+    G.systemserver.core = {};
+    for (const s of S.CORE_SERVICES) G.systemserver.core[s.s] = true;
+  }
+  if (stage >= 9){
+    /* SystemUI + 应用 + 桌面完成 */
+    G.sysui.ok = true; G.sysui.parts = {};
+    for (const p of S.SYSTEM_UI_PARTS) G.sysui.parts[p] = true;
+    G.sysui.apps = {};
+    for (const a of S.SYSTEM_APPS) G.sysui.apps[a] = true;
+    G.sysui.launcher = true;
+    G.bootCompleted = true;
+  }
+
+  /* 直接写阶段号（不走骰子） */
+  G.phase = stage;
+  try { C.setPhase } catch(e){}
+  /* 同步 3D 供电灯 / 屏幕 */
+  try {
+    const powOn = (stage >= 1);
+    for (const p of S.POWER_PARTS) {
+      if (window.__setPowerLight) window.__setPowerLight(p.id, powOn);
+    }
+  } catch(e){}
+  try {
+    SCR.setScreenMode(C.screenForPhase(stage));
+  } catch(e){}
+  try { C.cb.goPhase && C.cb.goPhase(stage); } catch(e){}
+  try { C.cb.refresh && C.cb.refresh(); } catch(e){}
+  T.print('[GM] 已跳转到阶段 ' + stage + '，前置状态已自动补齐', 'ok');
+  gmRender();
+}
+
+/* ---------- 自动模式 ---------- */
+/* 当前阶段还差什么：从 commands2 里拿自动执行的「下一步」候选.
+   简单做法：直接调 C2.autoNext（如果存在）；否则根据阶段给一条命令。 */
+function gmAutoStep(){
+  if (typeof C2.autoNext === 'function'){
+    return C2.autoNext();
+  }
+  /* 退路：没实现 autoNext 就不做 */
+  return false;
+}
+function gmAutoToggle(){
+  GM.auto = !GM.auto;
+  if (GM.auto){
+    GM.autoUsed = true;
+    gmAutoTick();
+    gmRender();
+  } else {
+    if (GM.autoTimer) { clearTimeout(GM.autoTimer); GM.autoTimer = 0; }
+    gmRender();
+  }
+}
+function gmAutoTick(){
+  if (!GM.auto) return;
+  const did = gmAutoStep();
+  if (!did){
+    /* 没东西可做了 */
+    GM.auto = false;
+    if (GM.autoTimer) { clearTimeout(GM.autoTimer); GM.autoTimer = 0; }
+    if (GM.open) gmRender();
+    return;
+  }
+  GM.autoTimer = setTimeout(gmAutoTick, 120);
+}
+
+/* ---------- 故障注入 ---------- */
+function gmInjectFault(id){
+  const f = FLT.FAULTS.find(x => x.id === id);
+  if (!f){ T.print('[GM] 找不到故障: ' + id, 'err'); return; }
+  if (FLT.activeFault()) FLT.clearActive();
+  FLT.fire(f, C.faultCtx ? C.faultCtx(() => C.cb.refresh && C.cb.refresh()) : { log: (s)=>T.print(s,'err') });
+  /* 屏幕跟着切 */
+  SCR.setScreenMode(f.screen || 'black');
+  T.print('[GM] 已注入故障：' + f.title, 'err');
+  try { C.cb.refresh && C.cb.refresh(); } catch(e){}
+  gmRender();
+}
+function gmClearFault(){
+  FLT.clearActive();
+  T.print('[GM] 已清除当前故障', 'ok');
+  try { C.cb.refresh && C.cb.refresh(); } catch(e){}
+  gmRender();
+}
+
+/* ---------- 故障概率 / 无视故障 ---------- */
+function gmSetProb(v){
+  if (v === null || v === undefined || v === ''){
+    GM.probOverride = null;
+    try { FLT.setRateOverride(null); } catch(e){}
+    return;
+  }
+  const n = Math.max(0, Math.min(1, parseFloat(v)));
+  if (isNaN(n)) return;
+  GM.probOverride = n;
+  try { FLT.setRateOverride(n); } catch(e){}
+}
+function gmSetIgnoreFault(on){
+  GM.ignoreFault = !!on;
+  try { FLT.setIgnore(GM.ignoreFault); } catch(e){}
+  T.print('[GM] 无视故障：' + (GM.ignoreFault ? '开' : '关'), 'info');
+  gmRender();
+}
+
+/* ---------- 评分调试 ---------- */
+function gmSetElapsed(ms){
+  const v = Math.max(0, parseInt(ms, 10) || 0);
+  if (S.G.t0) S.G.t0 = performance.now() - v;
+  T.print('[GM] 已设耗时为 ' + (v/1000) + ' 秒', 'info');
+}
+function gmSetWrong(n){
+  S.G.wrongCmds = Math.max(0, parseInt(n, 10) || 0);
+  try { C.cb.refresh && C.cb.refresh(); } catch(e){}
+}
+function gmForce100(){
+  /* 直接把所有扣分项抹平（包括时间），让 computeScore 变 100 */
+  S.G.wrongCmds = 0; S.G.orderSkips = 0; S.G.hintsUsed = 0;
+  S.G.t0 = performance.now();
+  T.print('[GM] 已把评分扣分项清零（应得 100 分）', 'ok');
+  try { C.cb.refresh && C.cb.refresh(); } catch(e){}
+}
+function gmResetMissing(){
+  /* 一键重置遗漏项：把 PMIC / TEE 等「可选」的补上 */
+  const G = S.G;
+  for (const p of S.POWER_PARTS) G.powered[p.id] = true;
+  if (G.bootrom) { G.bootrom.tee = true; G.bootrom.verified = true; G.bootrom.ok = true; }
+  T.print('[GM] 已重置遗漏项（PMIC 电源轨 / BootROM TEE 等）', 'ok');
+  try { C.cb.refresh && C.cb.refresh(); } catch(e){}
+  gmRender();
+}
+
+/* ---------- 视图调试 ---------- */
+function gmView(face){
+  try { setViewFace(face); } catch(e){}
+}
+function gmFpsToggle(){
+  GM.showFps = !GM.showFps;
+  const el = document.getElementById('gmFps');
+  if (el) el.style.display = GM.showFps ? 'block' : 'none';
+  gmRender();
+}
+/* 帧回调（main 的 frame 里调） */
+function gmFrame(dt){
+  GM._fpsN++;
+  GM._fpsT += dt;
+  if (GM._fpsT >= 0.5){
+    GM.fps = Math.round(GM._fpsN / GM._fpsT);
+    GM._fpsN = 0; GM._fpsT = 0;
+    const el = document.getElementById('gmFps');
+    if (el && GM.showFps){
+      el.textContent = 'FPS ' + GM.fps + '  ·  ' +
+        (window.__viewFace ? 'face=' + window.__viewFace : '') + '  ·  phase=' + S.G.phase;
+    }
+  }
+}
+
+/* ---------- 成绩管理 ---------- */
+function gmScores(){
+  return SCORE.loadScores();
+}
+function gmWipeScores(){
+  SCORE.clearScores();
+  T.print('[GM] 已清空成绩（localStorage + Cookie）', 'ok');
+  gmRender();
+}
+function gmExportScores(){
+  const data = {
+    game: 'Android Boot Simulator',
+    exportedAt: new Date().toISOString(),
+    scores: SCORE.loadScores()
+  };
+  const txt = JSON.stringify(data, null, 2);
+  try {
+    const blob = new Blob([txt], {type:'application/json;charset=utf-8'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'androidboot-scores.json';
+    document.body.appendChild(a); a.click();
+    setTimeout(()=>{ document.body.removeChild(a); URL.revokeObjectURL(url); }, 400);
+    T.print('[GM] 已导出 androidboot-scores.json', 'ok');
+  } catch(e){
+    T.print('[GM] 导出失败：' + e.message, 'err');
+  }
+}
+
+/* ---------- 面板渲染 ---------- */
+function esc(s){ return String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+function gmRender(){
+  const body = document.getElementById('gmBody');
+  if (!body) return;
+  const G = S.G;
+  let html = '';
+
+  /* === 阶段跳转 === */
+  html += '<div class="gmsec">阶段跳转（自动补齐）</div>';
+  html += '<div class="gmGrid">';
+  for (let i = 0; i <= 9; i++){
+    html += '<button class="gmStage" data-stage="' + i + '">S' + i + '</button>';
+  }
+  html += '</div>';
+
+  /* === 自动模式 === */
+  html += '<div class="gmsec">自动模式（测试流程 / 结算）</div>';
+  html += '<div class="gmRow"><span>自动执行当前阶段命令</span>' +
+          '<button class="gmToggle' + (GM.auto ? ' on' : '') + '" id="gmAutoBtn">' +
+          (GM.auto ? '运行中…' : '开始') + '</button></div>';
+
+  /* === 故障注入 === */
+  html += '<div class="gmsec">故障注入</div>';
+  html += '<div class="gmGrid">';
+  const inj = [
+    ['rail_missing', 'PMIC 缺轨'],
+    ['avb_fail_unlocked', 'AVB 校验失败'],
+    ['system_avb_fail', 'dm-verity'],
+    ['data_decrypt_fail', '/data 解密失败'],
+    ['zygote_crash', 'Zygote 崩溃'],
+    ['ss_watchdog', 'bootloop'],
+  ];
+  for (const [id, label] of inj){
+    html += '<button class="gmInj" data-fault="' + id + '">' + label + '</button>';
+  }
+  html += '</div>';
+  if (FLT.activeFault()){
+    html += '<div class="gmRow"><span>当前故障：' + esc(FLT.activeFault().title) + '</span>' +
+            '<button class="gmDanger" id="gmClearFault">清除</button></div>';
+  }
+  /* 故障概率 / 无视 */
+  html += '<div class="gmRow"><span>Hard 故障概率</span>' +
+          '<span><input id="gmProb" class="gmInp" type="number" min="0" max="1" step="0.05" value="' +
+          (GM.probOverride === null ? '' : GM.probOverride) + '" placeholder="默认 0.55">' +
+          '<button class="gmApply" id="gmProbApply">应用</button></span></div>';
+  html += '<div class="gmRow"><span>无视故障（不抽骰子）</span>' +
+          '<button class="gmToggle' + (GM.ignoreFault ? ' on' : '') + '" id="gmIgnoreBtn">' +
+          (GM.ignoreFault ? '开' : '关') + '</button></div>';
+
+  /* === 评分调试 === */
+  html += '<div class="gmsec">评分调试</div>';
+  html += '<div class="gmRow"><span>耗时（毫秒）</span>' +
+          '<span><input id="gmElapsed" class="gmInp" type="number" min="0" step="1000" value="' +
+          (G.t0 ? Math.round(performance.now() - G.t0) : 0) + '">' +
+          '<button class="gmApply" id="gmElapsedApply">设</button></span></div>';
+  html += '<div class="gmRow"><span>错命令数</span>' +
+          '<span><input id="gmWrong" class="gmInp" type="number" min="0" value="' + G.wrongCmds + '">' +
+          '<button class="gmApply" id="gmWrongApply">设</button></span></div>';
+  html += '<div class="gmGrid">' +
+          '<button class="gmAct" id="gmForce100">强制 100 分</button>' +
+          '<button class="gmAct" id="gmResetMissing">重置遗漏项</button>' +
+          '</div>';
+
+  /* === 视图调试 === */
+  html += '<div class="gmsec">视图调试</div>';
+  html += '<div class="gmGrid">' +
+          '<button class="gmView" data-face="front">屏幕面</button>' +
+          '<button class="gmView" data-face="back">主板面</button>' +
+          '<button class="gmView" data-face="reset">重置视角</button>' +
+          '<button class="gmAct" id="gmFpsBtn">' + (GM.showFps ? 'FPS 开' : 'FPS 关') + '</button>' +
+          '</div>';
+
+  /* === 成绩管理 === */
+  html += '<div class="gmsec">成绩管理（' + SCORE.loadScores().length + ' 条）</div>';
+  html += '<div class="gmGrid">' +
+          '<button class="gmAct" id="gmScoresBtn">查看历史</button>' +
+          '<button class="gmDanger" id="gmWipeBtn">清空成绩</button>' +
+          '<button class="gmAct" id="gmExportBtn">导出 JSON</button>' +
+          '</div>';
+
+  body.innerHTML = html;
+  gmBindBody();
+  /* 更新 FPS 行 */
+  const fv = document.getElementById('gmFps');
+  if (fv && GM.showFps) fv.style.display = 'block';
+
+}
+
+/* 子绑定：单独导出，避免 gmRender 里嵌套函数引用不到 */
+function gmBindBody(){
+  const body = document.getElementById('gmBody');
+  if (!body) return;
+  body.querySelectorAll('.gmStage').forEach(b => b.addEventListener('click', () => gmGoto(b.dataset.stage)));
+  const auto = document.getElementById('gmAutoBtn');
+  if (auto) auto.addEventListener('click', gmAutoToggle);
+  body.querySelectorAll('.gmInj').forEach(b => b.addEventListener('click', () => gmInjectFault(b.dataset.fault)));
+  const cf = document.getElementById('gmClearFault');
+  if (cf) cf.addEventListener('click', gmClearFault);
+  const pa = document.getElementById('gmProbApply');
+  if (pa) pa.addEventListener('click', () => {
+    const v = document.getElementById('gmProb').value;
+    gmSetProb(v); gmRender();
+  });
+  const ig = document.getElementById('gmIgnoreBtn');
+  if (ig) ig.addEventListener('click', () => gmSetIgnoreFault(!GM.ignoreFault));
+  const ea = document.getElementById('gmElapsedApply');
+  if (ea) ea.addEventListener('click', () => { gmSetElapsed(document.getElementById('gmElapsed').value); gmRender(); });
+  const wa = document.getElementById('gmWrongApply');
+  if (wa) wa.addEventListener('click', () => { gmSetWrong(document.getElementById('gmWrong').value); gmRender(); });
+  const f100 = document.getElementById('gmForce100');
+  if (f100) f100.addEventListener('click', () => { gmForce100(); gmRender(); });
+  const rm = document.getElementById('gmResetMissing');
+  if (rm) rm.addEventListener('click', gmResetMissing);
+  body.querySelectorAll('.gmView').forEach(b => b.addEventListener('click', () => gmView(b.dataset.face)));
+  const fb = document.getElementById('gmFpsBtn');
+  if (fb) fb.addEventListener('click', gmFpsToggle);
+  const sb = document.getElementById('gmScoresBtn');
+  if (sb) sb.addEventListener('click', () => {
+    const list = SCORE.loadScores();
+    const txt = list.length ? list.map((r,i) =>
+      '#'+(i+1)+'  '+r.score+'分 '+r.grade+' · '+(r.mode||'normal')+' · '+
+      SCORE.fmtDur(r.durMs)+' · '+SCORE.fmtDate(r.ts)).join('\n') : '暂无成绩';
+    T.print('[GM] 成绩历史：\n' + txt, 'info');
+  });
+  const wb = document.getElementById('gmWipeBtn');
+  if (wb) wb.addEventListener('click', gmWipeScores);
+  const eb = document.getElementById('gmExportBtn');
+  if (eb) eb.addEventListener('click', gmExportScores);
+}
+
+/* 为外部调用：把 GM 状态暴露给 window 方便 console 调试 */
+if (typeof window !== 'undefined'){
+  window.__gm = () => GM;
+}
+
+{ GM };
+
+
+return { gmIsOpen, gmOpen, gmClose, gmToggle, gmGoto, gmAutoStep, gmAutoToggle, gmInjectFault, gmClearFault, gmSetProb, gmSetIgnoreFault, gmSetElapsed, gmSetWrong, gmForce100, gmResetMissing, gmView, gmFpsToggle, gmFrame, gmScores, gmWipeScores, gmExportScores, gmRender, gmBindBody, GM };
+
+})(S, T, SCR, C, C2, FLT, SCORE, M);
+
 /* ======== main.js ======== */
-const MAIN = (function(S, T, SCR, __dep3, __dep4, C2, __dep6, TM, SCORE, FLT){
+const MAIN = (function(S, T, SCR, __dep3, __dep4, C2, __dep6, TM, SCORE, FLT, GM, __dep11){
 const { initThree, setViewFace, setPowerLight, pulsePowerButton, pickScreenPixel, pick3D, projectPartToCanvas, VIEW } = __dep3;
 const { setCallbacks, powerRail, setPhase, allPowered, CMDS } = __dep4;
 const { getHints, allHintPages } = __dep6;
+const { enableAllPanelDrags } = __dep11;
 
 /* =========================================================
    main.js — 装配层：UI 绑定 / PMIC 拖拽 / 启动命令行 /
@@ -58319,6 +59152,8 @@ const { getHints, allHintPages } = __dep6;
 /* import from ./theme.js → 用命名空间对象访问 */
 /* import from ./scores.js → 用命名空间对象访问 */
 /* import from ./faults.js → 用命名空间对象访问 */
+/* import from ./gm.js → 用命名空间对象访问 */
+/* import from ./drag.js → 用命名空间对象访问 */
 /* =========================================================
    main.js — 装配层：UI 绑定 / PMIC 拖拽 / 启动命令行 /
              提示灯泡 / 电源键 / 通关面板
@@ -58361,6 +59196,9 @@ function boot(){
   SCR.setScreenMode('off');
   drawScreenOff();
   refreshAll();
+  /* GM 调试菜单 + 通用面板拖拽 */
+  try { bindGM(); } catch (e) { console.error('[gm]', e); }
+  try { enableAllPanelDrags(); } catch (e) { console.error('[drag]', e); }
   /* printIntro() 推迟到玩家选完模式后（见 startGame） */
 }
 
@@ -58441,10 +59279,25 @@ function frame(){
   if (G.phase >= 4 && G.phase <= 7) {
     SCR.setBootProgress(Math.min(1, bootAnimProgress()));
   }
+  try { GM.gmFrame(dt); } catch (e) {}
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 
+/* =========================================================
+   GM 调试菜单绑定
+   ========================================================= */
+function bindGM(){
+  const cl = $('gmClose');
+  if (cl) cl.addEventListener('click', () => GM.gmClose());
+  /* 主题 Hex 输入里的暗号 → 打开 GM */
+  try { TM.themeSetGmHook(() => GM.gmOpen()); } catch (e) {}
+  /* console 里也能开 */
+  try { window.__gmOpen = () => GM.gmOpen(); } catch (e) {}
+  try { window.__setPowerLight = setPowerLight; } catch (e) {}
+  /* 拖动后再次绑定（因为 gmPanel 是动态渲染） */
+  try { enableAllPanelDrags(); } catch (e) {}
+}
 window.ThemeUI = ThemeUI;
 
 function bootAnimProgress(){
@@ -58644,6 +59497,7 @@ let viewBtnActive = 'btnFront';
 function markViewBtn(id){
   ['btnFront','btnBack'].forEach(b => $(b).classList.toggle('on', b === id));
   viewBtnActive = id;
+  try { window.__viewFace = (id === 'btnBack') ? 'back' : 'front'; } catch (e) {}
 }
 
 /* =========================================================
@@ -59512,7 +60366,7 @@ function renderWinHistory(){
 
 return { ThemeUI };
 
-})(S, T, SCR, M, C, C2, H, THEME, SCORE, FLT);
+})(S, T, SCR, M, C, C2, H, THEME, SCORE, FLT, GM, DRAG);
 
 </script>
 </body>

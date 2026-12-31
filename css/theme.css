@@ -869,3 +869,109 @@ html[data-theme='material'] .tpBody{ height:calc(var(--panel-h) - var(--tp-heigh
   #faultBar .fb-fix{ font-size:10.5px; }
   #faultBar .fb-again{ padding:7px 14px; font-size:11.5px; }
 }
+
+/* =========================================================
+   14. 主题面板：手动 Hex 输入
+   ========================================================= */
+.tpHex{ display:flex; gap:8px; margin-top:8px; align-items:center; }
+.tpHexIn{
+  flex:1; min-width:0; height:36px; padding:0 12px;
+  border-radius:12px; border:1px solid var(--m3-outline);
+  background:var(--m3-surface-2); color:var(--m3-on-surface);
+  font-size:13px; font-family:ui-monospace,Menlo,Consolas,monospace;
+  letter-spacing:.5px; outline:none;
+}
+.tpHexIn::placeholder{ color:var(--m3-on-surface-var); opacity:.65; }
+.tpHexIn:focus{ border-color:var(--m3-primary); }
+.tpHexBtn{
+  height:36px; padding:0 16px; border-radius:12px; border:none;
+  background:var(--m3-primary); color:var(--m3-on-primary);
+  font-size:13px; font-weight:600; cursor:pointer;
+}
+.tpHexMsg{ min-height:16px; margin-top:6px; font-size:11.5px; color:var(--m3-error); }
+.tpHexMsg.ok{ color:var(--m3-success); }
+
+/* =========================================================
+   15. GM 调试菜单（仿 efsrepo 的 cheatPanel）
+   ========================================================= */
+#gmPanel{
+  position:absolute; left:50%; top:70px; transform:translateX(-50%);
+  width:min(360px, 92vw); max-height:74vh; overflow-y:auto;
+  z-index:96; border-radius:20px;
+  background:var(--m3-surface-2);
+  border:1px solid var(--m3-error);
+  box-shadow:0 14px 44px rgba(0,0,0,.7);
+  color:var(--m3-on-surface);
+  animation:gmIn .18s cubic-bezier(.2,0,0,1);
+}
+#gmPanel.hidden{ display:none; }
+@keyframes gmIn{ from{ opacity:0; transform:translateX(-50%) translateY(-8px) scale(.97); } }
+.gmHead{
+  display:flex; align-items:center; justify-content:space-between;
+  padding:10px 14px; border-radius:19px 19px 0 0;
+  background:var(--m3-error-container); color:var(--m3-on-error-container);
+  cursor:move; touch-action:none; user-select:none;
+}
+.gmHead b{ font-size:13px; letter-spacing:1px; }
+#gmClose{
+  border:1px solid var(--m3-error); background:transparent;
+  color:var(--m3-on-error-container); border-radius:10px;
+  padding:6px 12px; font-size:12px; cursor:pointer;
+}
+#gmBody{ padding:8px 12px 14px; }
+.gmsec{
+  margin:12px 0 6px; font-size:11px; letter-spacing:1px;
+  color:var(--m3-error); font-weight:700;
+}
+.gmGrid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(74px,1fr)); gap:6px; }
+.gmGrid button{
+  padding:8px 6px; border-radius:10px; font-size:12px; cursor:pointer;
+  border:1px solid var(--m3-outline); background:var(--m3-surface-3);
+  color:var(--m3-on-surface);
+}
+.gmGrid button:active{ background:var(--m3-surface-4); }
+.gmRow{
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+  padding:6px 0; font-size:12.5px;
+  border-bottom:1px solid rgba(255,255,255,.06);
+}
+.gmRow input.gmInp{
+  width:82px; height:30px; padding:0 8px; border-radius:8px;
+  border:1px solid var(--m3-outline); background:var(--m3-surface);
+  color:var(--m3-on-surface); font-size:12px;
+}
+.gmApply{
+  margin-left:6px; padding:5px 10px; border-radius:8px; font-size:11.5px;
+  border:1px solid var(--m3-primary); background:var(--m3-primary-container);
+  color:var(--m3-on-primary-container); cursor:pointer;
+}
+.gmToggle{
+  padding:5px 14px; border-radius:999px; font-size:11.5px; cursor:pointer;
+  border:1px solid var(--m3-outline); background:var(--m3-surface-3);
+  color:var(--m3-on-surface);
+}
+.gmToggle.on{
+  background:var(--m3-success); border-color:var(--m3-success);
+  color:var(--m3-on-success);
+}
+.gmDanger{
+  padding:5px 12px; border-radius:8px; font-size:11.5px; cursor:pointer;
+  border:1px solid var(--m3-error); background:var(--m3-error-container);
+  color:var(--m3-on-error-container);
+}
+#gmFps{
+  margin:0 12px 12px; padding:8px 10px; border-radius:10px;
+  background:var(--m3-surface); color:var(--m3-primary);
+  font-size:11.5px; font-family:ui-monospace,Menlo,Consolas,monospace;
+}
+
+/* 拖动中的面板：抬高一点、不再响应内部 · 光标改为 move */
+[dragging], .dragging{ cursor:grabbing !important; user-select:none; }
+
+/* 小屏 */
+@media (max-width:680px){
+  #gmPanel{ width:calc(100% - 20px); top:56px; max-height:70vh; }
+  .gmGrid{ grid-template-columns:repeat(auto-fill,minmax(64px,1fr)); }
+  .tpHexIn{ height:32px; font-size:12px; }
+  .tpHexBtn{ height:32px; padding:0 12px; font-size:12px; }
+}

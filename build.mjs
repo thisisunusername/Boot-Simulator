@@ -28,6 +28,8 @@ const JS_ORDER = [
   ['scores.js',     'SCORE','./scores.js'],  // 成绩存档（Cookie）
   ['commands.js',   'C',   './commands.js'],
   ['commands2.js',  'C2',  './commands2.js'],
+  ['drag.js',       'DRAG','./drag.js'],
+  ['gm.js',         'GM',  './gm.js'],
   ['main.js',       'MAIN','./main.js'],
 ];
 
@@ -90,6 +92,8 @@ function wrapModule(file, ns){
   './theme.js': 'THEME',        // ✅ 新增
   './scores.js': 'SCORE',
   './faults.js': 'FLT',
+  './drag.js': 'DRAG',
+  './gm.js': 'GM',
 };
 
   /* 需要作为 IIFE 参数的命名空间（star import 用它的别名） */

@@ -40,6 +40,11 @@ export const MODES = {
 };
 
 export const MODE = { id: 'normal' };
+/* GM 调试覆盖：rateOverride = 覆盖概率(0..1) / ignore = 无视故障 */
+export const GM_OVR = { rate: null, ignore: false };
+export function setRateOverride(v){ GM_OVR.rate = (v == null) ? null : Math.max(0, Math.min(1, v)); }
+export function setIgnore(on){ GM_OVR.ignore = !!on; }
+
 
 export function modeDef(){
   return MODES[MODE.id] || MODES.normal;
@@ -340,7 +345,9 @@ export function faultById(id){
    返回 true = 中招了（调用方应该不要再 setPhase 下一阶段） */
 export function rollOnPhaseDone(phase, ctx){
   const m = modeDef();
-  if (m.rate <= 0) return false;                 /* Normal：永不触发 */
+  if (GM_OVR.ignore) return false;               /* GM：无视故障 */
+  const rate = (GM_OVR.rate == null) ? m.rate : GM_OVR.rate;
+  if (rate <= 0) return false;                 /* Normal：永不触发 */
   if (F.active) return false;                    /* 已经有一个没修好 */
   if (F.history.length >= m.maxFaults) return false;
 
@@ -348,7 +355,7 @@ export function rollOnPhaseDone(phase, ctx){
   const pool = FAULTS.filter(f => f.phase === phase && !F.fired.includes(f.id));
   if (!pool.length) return false;
 
-  if (Math.random() > m.rate) return false;
+  if (Math.random() > rate) return false;
 
   /* 按权重抽一个 */
   const total = pool.reduce((a, b) => a + (b.prob || 1), 0);
